@@ -1,0 +1,86 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type CodeInterpreterCallCodeDoneEventType string
+
+const (
+	CodeInterpreterCallCodeDoneEventTypeResponseCodeInterpreterCallCodeDone CodeInterpreterCallCodeDoneEventType = "response.code_interpreter_call_code.done"
+)
+
+func (e CodeInterpreterCallCodeDoneEventType) ToPointer() *CodeInterpreterCallCodeDoneEventType {
+	return &e
+}
+func (e *CodeInterpreterCallCodeDoneEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.code_interpreter_call_code.done":
+		*e = CodeInterpreterCallCodeDoneEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "CodeInterpreterCallCodeDoneEventType", v)
+	}
+}
+
+// CodeInterpreterCallCodeDoneEvent - Emitted when code streaming completes for a `code_interpreter_call`.
+type CodeInterpreterCallCodeDoneEvent struct {
+	Code           string                               `json:"code"`
+	ItemID         string                               `json:"item_id"`
+	OutputIndex    int64                                `json:"output_index"`
+	SequenceNumber int64                                `json:"sequence_number"`
+	Type           CodeInterpreterCallCodeDoneEventType `json:"type"`
+}
+
+func (c CodeInterpreterCallCodeDoneEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *CodeInterpreterCallCodeDoneEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *CodeInterpreterCallCodeDoneEvent) GetCode() string {
+	if c == nil {
+		return ""
+	}
+	return c.Code
+}
+
+func (c *CodeInterpreterCallCodeDoneEvent) GetItemID() string {
+	if c == nil {
+		return ""
+	}
+	return c.ItemID
+}
+
+func (c *CodeInterpreterCallCodeDoneEvent) GetOutputIndex() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.OutputIndex
+}
+
+func (c *CodeInterpreterCallCodeDoneEvent) GetSequenceNumber() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.SequenceNumber
+}
+
+func (c *CodeInterpreterCallCodeDoneEvent) GetType() CodeInterpreterCallCodeDoneEventType {
+	if c == nil {
+		return CodeInterpreterCallCodeDoneEventType("")
+	}
+	return c.Type
+}

@@ -1,0 +1,543 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type McpServerToolAllowedTools struct {
+	ReadOnly             *bool          `json:"read_only,omitzero"`
+	ToolNames            []string       `json:"tool_names,omitzero"`
+	AdditionalProperties map[string]any `additionalProperties:"true" json:"-"`
+}
+
+func (m McpServerToolAllowedTools) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *McpServerToolAllowedTools) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *McpServerToolAllowedTools) GetReadOnly() *bool {
+	if m == nil {
+		return nil
+	}
+	return m.ReadOnly
+}
+
+func (m *McpServerToolAllowedTools) GetToolNames() []string {
+	if m == nil {
+		return nil
+	}
+	return m.ToolNames
+}
+
+func (m *McpServerToolAllowedTools) GetAdditionalProperties() map[string]any {
+	if m == nil {
+		return nil
+	}
+	return m.AdditionalProperties
+}
+
+type McpServerToolAllowedToolsUnionType string
+
+const (
+	McpServerToolAllowedToolsUnionTypeArrayOfStr                McpServerToolAllowedToolsUnionType = "arrayOfStr"
+	McpServerToolAllowedToolsUnionTypeMcpServerToolAllowedTools McpServerToolAllowedToolsUnionType = "McpServerTool_allowed_tools"
+)
+
+type McpServerToolAllowedToolsUnion struct {
+	ArrayOfStr                []string                   `queryParam:"inline" union:"member"`
+	McpServerToolAllowedTools *McpServerToolAllowedTools `queryParam:"inline" union:"member"`
+
+	Type McpServerToolAllowedToolsUnionType
+}
+
+func CreateMcpServerToolAllowedToolsUnionArrayOfStr(arrayOfStr []string) McpServerToolAllowedToolsUnion {
+	typ := McpServerToolAllowedToolsUnionTypeArrayOfStr
+
+	return McpServerToolAllowedToolsUnion{
+		ArrayOfStr: arrayOfStr,
+		Type:       typ,
+	}
+}
+
+func CreateMcpServerToolAllowedToolsUnionMcpServerToolAllowedTools(mcpServerToolAllowedTools McpServerToolAllowedTools) McpServerToolAllowedToolsUnion {
+	typ := McpServerToolAllowedToolsUnionTypeMcpServerToolAllowedTools
+
+	return McpServerToolAllowedToolsUnion{
+		McpServerToolAllowedTools: &mcpServerToolAllowedTools,
+		Type:                      typ,
+	}
+}
+
+func (u *McpServerToolAllowedToolsUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = McpServerToolAllowedToolsUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var arrayOfStr []string = []string{}
+	if err := utils.UnmarshalJSON(data, &arrayOfStr, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  McpServerToolAllowedToolsUnionTypeArrayOfStr,
+			Value: arrayOfStr,
+		})
+	}
+
+	var mcpServerToolAllowedTools McpServerToolAllowedTools = McpServerToolAllowedTools{}
+	if err := utils.UnmarshalJSON(data, &mcpServerToolAllowedTools, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  McpServerToolAllowedToolsUnionTypeMcpServerToolAllowedTools,
+			Value: &mcpServerToolAllowedTools,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "McpServerToolAllowedToolsUnion")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "McpServerToolAllowedToolsUnion")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(McpServerToolAllowedToolsUnionType)
+	switch best.Type {
+	case McpServerToolAllowedToolsUnionTypeArrayOfStr:
+		u.ArrayOfStr = best.Value.([]string)
+		return nil
+	case McpServerToolAllowedToolsUnionTypeMcpServerToolAllowedTools:
+		u.McpServerToolAllowedTools = best.Value.(*McpServerToolAllowedTools)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "McpServerToolAllowedToolsUnion")
+}
+
+func (u McpServerToolAllowedToolsUnion) MarshalJSON() ([]byte, error) {
+	if u.ArrayOfStr != nil {
+		return utils.MarshalJSON(u.ArrayOfStr, "", true)
+	}
+
+	if u.McpServerToolAllowedTools != nil {
+		return utils.MarshalJSON(u.McpServerToolAllowedTools, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "McpServerToolAllowedToolsUnion")
+}
+
+type McpServerToolRequireApprovalNever string
+
+const (
+	McpServerToolRequireApprovalNeverNever McpServerToolRequireApprovalNever = "never"
+)
+
+func (e McpServerToolRequireApprovalNever) ToPointer() *McpServerToolRequireApprovalNever {
+	return &e
+}
+func (e *McpServerToolRequireApprovalNever) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "never":
+		*e = McpServerToolRequireApprovalNever(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "McpServerToolRequireApprovalNever", v)
+	}
+}
+
+type McpServerToolRequireApprovalAlways string
+
+const (
+	McpServerToolRequireApprovalAlwaysAlways McpServerToolRequireApprovalAlways = "always"
+)
+
+func (e McpServerToolRequireApprovalAlways) ToPointer() *McpServerToolRequireApprovalAlways {
+	return &e
+}
+func (e *McpServerToolRequireApprovalAlways) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "always":
+		*e = McpServerToolRequireApprovalAlways(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "McpServerToolRequireApprovalAlways", v)
+	}
+}
+
+type McpServerToolAlways struct {
+	ReadOnly             *bool          `json:"read_only,omitzero"`
+	ToolNames            []string       `json:"tool_names,omitzero"`
+	AdditionalProperties map[string]any `additionalProperties:"true" json:"-"`
+}
+
+func (m McpServerToolAlways) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *McpServerToolAlways) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *McpServerToolAlways) GetReadOnly() *bool {
+	if m == nil {
+		return nil
+	}
+	return m.ReadOnly
+}
+
+func (m *McpServerToolAlways) GetToolNames() []string {
+	if m == nil {
+		return nil
+	}
+	return m.ToolNames
+}
+
+func (m *McpServerToolAlways) GetAdditionalProperties() map[string]any {
+	if m == nil {
+		return nil
+	}
+	return m.AdditionalProperties
+}
+
+type McpServerToolNever struct {
+	ReadOnly             *bool          `json:"read_only,omitzero"`
+	ToolNames            []string       `json:"tool_names,omitzero"`
+	AdditionalProperties map[string]any `additionalProperties:"true" json:"-"`
+}
+
+func (m McpServerToolNever) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *McpServerToolNever) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *McpServerToolNever) GetReadOnly() *bool {
+	if m == nil {
+		return nil
+	}
+	return m.ReadOnly
+}
+
+func (m *McpServerToolNever) GetToolNames() []string {
+	if m == nil {
+		return nil
+	}
+	return m.ToolNames
+}
+
+func (m *McpServerToolNever) GetAdditionalProperties() map[string]any {
+	if m == nil {
+		return nil
+	}
+	return m.AdditionalProperties
+}
+
+type McpServerToolRequireApproval struct {
+	Always               *McpServerToolAlways `json:"always,omitzero"`
+	Never                *McpServerToolNever  `json:"never,omitzero"`
+	AdditionalProperties map[string]any       `additionalProperties:"true" json:"-"`
+}
+
+func (m McpServerToolRequireApproval) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *McpServerToolRequireApproval) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *McpServerToolRequireApproval) GetAlways() *McpServerToolAlways {
+	if m == nil {
+		return nil
+	}
+	return m.Always
+}
+
+func (m *McpServerToolRequireApproval) GetNever() *McpServerToolNever {
+	if m == nil {
+		return nil
+	}
+	return m.Never
+}
+
+func (m *McpServerToolRequireApproval) GetAdditionalProperties() map[string]any {
+	if m == nil {
+		return nil
+	}
+	return m.AdditionalProperties
+}
+
+type McpServerToolRequireApprovalUnionType string
+
+const (
+	McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApproval       McpServerToolRequireApprovalUnionType = "McpServerTool_require_approval"
+	McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalAlways McpServerToolRequireApprovalUnionType = "McpServerTool_require_approval_Always"
+	McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalNever  McpServerToolRequireApprovalUnionType = "McpServerTool_require_approval_Never"
+)
+
+type McpServerToolRequireApprovalUnion struct {
+	McpServerToolRequireApproval       *McpServerToolRequireApproval       `queryParam:"inline" union:"member"`
+	McpServerToolRequireApprovalAlways *McpServerToolRequireApprovalAlways `queryParam:"inline" union:"member"`
+	McpServerToolRequireApprovalNever  *McpServerToolRequireApprovalNever  `queryParam:"inline" union:"member"`
+
+	Type McpServerToolRequireApprovalUnionType
+}
+
+func CreateMcpServerToolRequireApprovalUnionMcpServerToolRequireApproval(mcpServerToolRequireApproval McpServerToolRequireApproval) McpServerToolRequireApprovalUnion {
+	typ := McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApproval
+
+	return McpServerToolRequireApprovalUnion{
+		McpServerToolRequireApproval: &mcpServerToolRequireApproval,
+		Type:                         typ,
+	}
+}
+
+func CreateMcpServerToolRequireApprovalUnionMcpServerToolRequireApprovalAlways(mcpServerToolRequireApprovalAlways McpServerToolRequireApprovalAlways) McpServerToolRequireApprovalUnion {
+	typ := McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalAlways
+
+	return McpServerToolRequireApprovalUnion{
+		McpServerToolRequireApprovalAlways: &mcpServerToolRequireApprovalAlways,
+		Type:                               typ,
+	}
+}
+
+func CreateMcpServerToolRequireApprovalUnionMcpServerToolRequireApprovalNever(mcpServerToolRequireApprovalNever McpServerToolRequireApprovalNever) McpServerToolRequireApprovalUnion {
+	typ := McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalNever
+
+	return McpServerToolRequireApprovalUnion{
+		McpServerToolRequireApprovalNever: &mcpServerToolRequireApprovalNever,
+		Type:                              typ,
+	}
+}
+
+func (u *McpServerToolRequireApprovalUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = McpServerToolRequireApprovalUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var mcpServerToolRequireApproval McpServerToolRequireApproval = McpServerToolRequireApproval{}
+	if err := utils.UnmarshalJSON(data, &mcpServerToolRequireApproval, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApproval,
+			Value: &mcpServerToolRequireApproval,
+		})
+	}
+
+	var mcpServerToolRequireApprovalAlways McpServerToolRequireApprovalAlways = McpServerToolRequireApprovalAlways("")
+	if err := utils.UnmarshalJSON(data, &mcpServerToolRequireApprovalAlways, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalAlways,
+			Value: &mcpServerToolRequireApprovalAlways,
+		})
+	}
+
+	var mcpServerToolRequireApprovalNever McpServerToolRequireApprovalNever = McpServerToolRequireApprovalNever("")
+	if err := utils.UnmarshalJSON(data, &mcpServerToolRequireApprovalNever, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalNever,
+			Value: &mcpServerToolRequireApprovalNever,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "McpServerToolRequireApprovalUnion")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "McpServerToolRequireApprovalUnion")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(McpServerToolRequireApprovalUnionType)
+	switch best.Type {
+	case McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApproval:
+		u.McpServerToolRequireApproval = best.Value.(*McpServerToolRequireApproval)
+		return nil
+	case McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalAlways:
+		u.McpServerToolRequireApprovalAlways = best.Value.(*McpServerToolRequireApprovalAlways)
+		return nil
+	case McpServerToolRequireApprovalUnionTypeMcpServerToolRequireApprovalNever:
+		u.McpServerToolRequireApprovalNever = best.Value.(*McpServerToolRequireApprovalNever)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "McpServerToolRequireApprovalUnion")
+}
+
+func (u McpServerToolRequireApprovalUnion) MarshalJSON() ([]byte, error) {
+	if u.McpServerToolRequireApproval != nil {
+		return utils.MarshalJSON(u.McpServerToolRequireApproval, "", true)
+	}
+
+	if u.McpServerToolRequireApprovalAlways != nil {
+		return utils.MarshalJSON(u.McpServerToolRequireApprovalAlways, "", true)
+	}
+
+	if u.McpServerToolRequireApprovalNever != nil {
+		return utils.MarshalJSON(u.McpServerToolRequireApprovalNever, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "McpServerToolRequireApprovalUnion")
+}
+
+type McpServerToolType string
+
+const (
+	McpServerToolTypeMcp McpServerToolType = "mcp"
+)
+
+func (e McpServerToolType) ToPointer() *McpServerToolType {
+	return &e
+}
+func (e *McpServerToolType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "mcp":
+		*e = McpServerToolType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "McpServerToolType", v)
+	}
+}
+
+// McpServerTool - MCP (Model Context Protocol) tool configuration
+type McpServerTool struct {
+	AllowedTools         optionalnullable.OptionalNullable[McpServerToolAllowedToolsUnion]    `json:"allowed_tools,omitzero"`
+	Authorization        *string                                                              `json:"authorization,omitzero"`
+	ConnectorID          *string                                                              `json:"connector_id,omitzero"`
+	Headers              optionalnullable.OptionalNullable[map[string]string]                 `json:"headers,omitzero"`
+	RequireApproval      optionalnullable.OptionalNullable[McpServerToolRequireApprovalUnion] `json:"require_approval,omitzero"`
+	ServerDescription    *string                                                              `json:"server_description,omitzero"`
+	ServerLabel          string                                                               `json:"server_label"`
+	ServerURL            *string                                                              `json:"server_url,omitzero"`
+	Type                 McpServerToolType                                                    `json:"type"`
+	AdditionalProperties map[string]any                                                       `additionalProperties:"true" json:"-"`
+}
+
+func (m McpServerTool) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *McpServerTool) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *McpServerTool) GetAllowedTools() optionalnullable.OptionalNullable[McpServerToolAllowedToolsUnion] {
+	if m == nil {
+		return nil
+	}
+	return m.AllowedTools
+}
+
+func (m *McpServerTool) GetAuthorization() *string {
+	if m == nil {
+		return nil
+	}
+	return m.Authorization
+}
+
+func (m *McpServerTool) GetConnectorID() *string {
+	if m == nil {
+		return nil
+	}
+	return m.ConnectorID
+}
+
+func (m *McpServerTool) GetHeaders() optionalnullable.OptionalNullable[map[string]string] {
+	if m == nil {
+		return nil
+	}
+	return m.Headers
+}
+
+func (m *McpServerTool) GetRequireApproval() optionalnullable.OptionalNullable[McpServerToolRequireApprovalUnion] {
+	if m == nil {
+		return nil
+	}
+	return m.RequireApproval
+}
+
+func (m *McpServerTool) GetServerDescription() *string {
+	if m == nil {
+		return nil
+	}
+	return m.ServerDescription
+}
+
+func (m *McpServerTool) GetServerLabel() string {
+	if m == nil {
+		return ""
+	}
+	return m.ServerLabel
+}
+
+func (m *McpServerTool) GetServerURL() *string {
+	if m == nil {
+		return nil
+	}
+	return m.ServerURL
+}
+
+func (m *McpServerTool) GetType() McpServerToolType {
+	if m == nil {
+		return McpServerToolType("")
+	}
+	return m.Type
+}
+
+func (m *McpServerTool) GetAdditionalProperties() map[string]any {
+	if m == nil {
+		return nil
+	}
+	return m.AdditionalProperties
+}

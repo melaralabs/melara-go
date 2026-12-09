@@ -1,0 +1,86 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type PreviewWebSearchUserLocationType string
+
+const (
+	PreviewWebSearchUserLocationTypeApproximate PreviewWebSearchUserLocationType = "approximate"
+)
+
+func (e PreviewWebSearchUserLocationType) ToPointer() *PreviewWebSearchUserLocationType {
+	return &e
+}
+func (e *PreviewWebSearchUserLocationType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "approximate":
+		*e = PreviewWebSearchUserLocationType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "PreviewWebSearchUserLocationType", v)
+	}
+}
+
+type PreviewWebSearchUserLocation struct {
+	City     optionalnullable.OptionalNullable[string] `json:"city,omitzero"`
+	Country  optionalnullable.OptionalNullable[string] `json:"country,omitzero"`
+	Region   optionalnullable.OptionalNullable[string] `json:"region,omitzero"`
+	Timezone optionalnullable.OptionalNullable[string] `json:"timezone,omitzero"`
+	Type     PreviewWebSearchUserLocationType          `json:"type"`
+}
+
+func (p PreviewWebSearchUserLocation) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(p, "", false)
+}
+
+func (p *PreviewWebSearchUserLocation) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &p, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (p *PreviewWebSearchUserLocation) GetCity() optionalnullable.OptionalNullable[string] {
+	if p == nil {
+		return nil
+	}
+	return p.City
+}
+
+func (p *PreviewWebSearchUserLocation) GetCountry() optionalnullable.OptionalNullable[string] {
+	if p == nil {
+		return nil
+	}
+	return p.Country
+}
+
+func (p *PreviewWebSearchUserLocation) GetRegion() optionalnullable.OptionalNullable[string] {
+	if p == nil {
+		return nil
+	}
+	return p.Region
+}
+
+func (p *PreviewWebSearchUserLocation) GetTimezone() optionalnullable.OptionalNullable[string] {
+	if p == nil {
+		return nil
+	}
+	return p.Timezone
+}
+
+func (p *PreviewWebSearchUserLocation) GetType() PreviewWebSearchUserLocationType {
+	if p == nil {
+		return PreviewWebSearchUserLocationType("")
+	}
+	return p.Type
+}

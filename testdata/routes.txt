@@ -1,0 +1,9 @@
+/audio/speech
+/audio/transcriptions
+/chat/completions
+/embeddings
+/images/generations
+/models
+/realtime
+/realtime/client_secrets
+/responses

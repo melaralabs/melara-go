@@ -1,0 +1,161 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type FunctionCallItemSubagentItem struct {
+	Type                 string         `json:"type"`
+	AdditionalProperties map[string]any `additionalProperties:"true" json:"-"`
+}
+
+func (f FunctionCallItemSubagentItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(f, "", false)
+}
+
+func (f *FunctionCallItemSubagentItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &f, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FunctionCallItemSubagentItem) GetType() string {
+	if f == nil {
+		return ""
+	}
+	return f.Type
+}
+
+func (f *FunctionCallItemSubagentItem) GetAdditionalProperties() map[string]any {
+	if f == nil {
+		return nil
+	}
+	return f.AdditionalProperties
+}
+
+type FunctionCallItemType string
+
+const (
+	FunctionCallItemTypeFunctionCall FunctionCallItemType = "function_call"
+)
+
+func (e FunctionCallItemType) ToPointer() *FunctionCallItemType {
+	return &e
+}
+func (e *FunctionCallItemType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "function_call":
+		*e = FunctionCallItemType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "FunctionCallItemType", v)
+	}
+}
+
+// FunctionCallItem - A function call initiated by the model
+type FunctionCallItem struct {
+	Arguments string `json:"arguments"`
+	// True when the model called a tool declared with `async: true` and may continue its turn before the output is returned. Return the result in a later request as a `function_call_output` with this `call_id`.
+	Async  optionalnullable.OptionalNullable[bool]   `json:"async,omitzero"`
+	CallID string                                    `json:"call_id"`
+	ID     optionalnullable.OptionalNullable[string] `json:"id,omitzero"`
+	Name   string                                    `json:"name"`
+	// Namespace qualifier for tools registered as part of a namespace tool group (e.g. an MCP server)
+	Namespace optionalnullable.OptionalNullable[string]         `json:"namespace,omitzero"`
+	Status    optionalnullable.OptionalNullable[ToolCallStatus] `json:"status,omitzero"`
+	// EXPERIMENTAL — subject to change without notice. String id that matches the `call_id` of the `melara:subagent` server tool call that spawned the subagent. Present on every `function_call` item the subagent projects; absent on ordinary function calls.
+	SubagentID optionalnullable.OptionalNullable[string] `json:"subagent_id,omitzero"`
+	// EXPERIMENTAL — subject to change without notice. The subagent's output items produced on this turn. Treat this as an opaque object; you must replay it in the request so that the subagent can continue execution of the tool with the same context. If a subagent created multiple parallel tool calls, only the first tool call will have this field. The other tool calls will only have `subagent_id`. Present only if the tool call originates from a subagent spawned by the `melara:subagent` server tool.
+	SubagentItems optionalnullable.OptionalNullable[[]FunctionCallItemSubagentItem] `json:"subagent_items,omitzero"`
+	Type          FunctionCallItemType                                              `json:"type"`
+}
+
+func (f FunctionCallItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(f, "", false)
+}
+
+func (f *FunctionCallItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &f, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FunctionCallItem) GetArguments() string {
+	if f == nil {
+		return ""
+	}
+	return f.Arguments
+}
+
+func (f *FunctionCallItem) GetAsync() optionalnullable.OptionalNullable[bool] {
+	if f == nil {
+		return nil
+	}
+	return f.Async
+}
+
+func (f *FunctionCallItem) GetCallID() string {
+	if f == nil {
+		return ""
+	}
+	return f.CallID
+}
+
+func (f *FunctionCallItem) GetID() optionalnullable.OptionalNullable[string] {
+	if f == nil {
+		return nil
+	}
+	return f.ID
+}
+
+func (f *FunctionCallItem) GetName() string {
+	if f == nil {
+		return ""
+	}
+	return f.Name
+}
+
+func (f *FunctionCallItem) GetNamespace() optionalnullable.OptionalNullable[string] {
+	if f == nil {
+		return nil
+	}
+	return f.Namespace
+}
+
+func (f *FunctionCallItem) GetStatus() optionalnullable.OptionalNullable[ToolCallStatus] {
+	if f == nil {
+		return nil
+	}
+	return f.Status
+}
+
+func (f *FunctionCallItem) GetSubagentID() optionalnullable.OptionalNullable[string] {
+	if f == nil {
+		return nil
+	}
+	return f.SubagentID
+}
+
+func (f *FunctionCallItem) GetSubagentItems() optionalnullable.OptionalNullable[[]FunctionCallItemSubagentItem] {
+	if f == nil {
+		return nil
+	}
+	return f.SubagentItems
+}
+
+func (f *FunctionCallItem) GetType() FunctionCallItemType {
+	if f == nil {
+		return FunctionCallItemType("")
+	}
+	return f.Type
+}

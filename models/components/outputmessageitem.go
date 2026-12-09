@@ -1,0 +1,580 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type OutputMessageItemContentType string
+
+const (
+	OutputMessageItemContentTypeOutputText OutputMessageItemContentType = "output_text"
+	OutputMessageItemContentTypeRefusal    OutputMessageItemContentType = "refusal"
+	OutputMessageItemContentTypeUnknown    OutputMessageItemContentType = "UNKNOWN"
+)
+
+type OutputMessageItemContent struct {
+	ResponseOutputText            *ResponseOutputText            `queryParam:"inline" union:"member"`
+	OpenAIResponsesRefusalContent *OpenAIResponsesRefusalContent `queryParam:"inline" union:"member"`
+	UnknownRaw                    json.RawMessage                `json:"-" union:"unknown"`
+
+	Type OutputMessageItemContentType
+}
+
+func CreateOutputMessageItemContentOutputText(outputText ResponseOutputText) OutputMessageItemContent {
+	typ := OutputMessageItemContentTypeOutputText
+
+	typStr := ResponseOutputTextType(typ)
+	outputText.Type = typStr
+
+	return OutputMessageItemContent{
+		ResponseOutputText: &outputText,
+		Type:               typ,
+	}
+}
+
+func CreateOutputMessageItemContentRefusal(refusal OpenAIResponsesRefusalContent) OutputMessageItemContent {
+	typ := OutputMessageItemContentTypeRefusal
+
+	typStr := OpenAIResponsesRefusalContentType(typ)
+	refusal.Type = typStr
+
+	return OutputMessageItemContent{
+		OpenAIResponsesRefusalContent: &refusal,
+		Type:                          typ,
+	}
+}
+
+func CreateOutputMessageItemContentUnknown(raw json.RawMessage) OutputMessageItemContent {
+	return OutputMessageItemContent{
+		UnknownRaw: raw,
+		Type:       OutputMessageItemContentTypeUnknown,
+	}
+}
+
+func (u OutputMessageItemContent) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u OutputMessageItemContent) IsUnknown() bool {
+	return u.Type == OutputMessageItemContentTypeUnknown
+}
+
+func (u *OutputMessageItemContent) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OutputMessageItemContent{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputMessageItemContentTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputMessageItemContentTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "output_text":
+		responseOutputText := new(ResponseOutputText)
+		if err := utils.UnmarshalJSON(data, &responseOutputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == output_text", "ResponseOutputText", "OutputMessageItemContent", err)
+		}
+
+		u.ResponseOutputText = responseOutputText
+		u.Type = OutputMessageItemContentTypeOutputText
+		return nil
+	case "refusal":
+		openAIResponsesRefusalContent := new(OpenAIResponsesRefusalContent)
+		if err := utils.UnmarshalJSON(data, &openAIResponsesRefusalContent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == refusal", "OpenAIResponsesRefusalContent", "OutputMessageItemContent", err)
+		}
+
+		u.OpenAIResponsesRefusalContent = openAIResponsesRefusalContent
+		u.Type = OutputMessageItemContentTypeRefusal
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputMessageItemContentTypeUnknown
+		return nil
+	}
+
+}
+
+func (u OutputMessageItemContent) MarshalJSON() ([]byte, error) {
+	if u.ResponseOutputText != nil {
+		return utils.MarshalJSON(u.ResponseOutputText, "", true)
+	}
+
+	if u.OpenAIResponsesRefusalContent != nil {
+		return utils.MarshalJSON(u.OpenAIResponsesRefusalContent, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OutputMessageItemContent")
+}
+
+type OutputMessageItemPhaseFinalAnswer string
+
+const (
+	OutputMessageItemPhaseFinalAnswerFinalAnswer OutputMessageItemPhaseFinalAnswer = "final_answer"
+)
+
+func (e OutputMessageItemPhaseFinalAnswer) ToPointer() *OutputMessageItemPhaseFinalAnswer {
+	return &e
+}
+func (e *OutputMessageItemPhaseFinalAnswer) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "final_answer":
+		*e = OutputMessageItemPhaseFinalAnswer(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemPhaseFinalAnswer", v)
+	}
+}
+
+type OutputMessageItemPhaseCommentary string
+
+const (
+	OutputMessageItemPhaseCommentaryCommentary OutputMessageItemPhaseCommentary = "commentary"
+)
+
+func (e OutputMessageItemPhaseCommentary) ToPointer() *OutputMessageItemPhaseCommentary {
+	return &e
+}
+func (e *OutputMessageItemPhaseCommentary) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "commentary":
+		*e = OutputMessageItemPhaseCommentary(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemPhaseCommentary", v)
+	}
+}
+
+type OutputMessageItemPhaseUnionType string
+
+const (
+	OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseCommentary  OutputMessageItemPhaseUnionType = "OutputMessageItem_phase_Commentary"
+	OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseFinalAnswer OutputMessageItemPhaseUnionType = "OutputMessageItem_phase_FinalAnswer"
+)
+
+// OutputMessageItemPhaseUnion - The phase of an assistant message. Use `commentary` for an intermediate assistant message and `final_answer` for the final assistant message. For follow-up requests with models like `gpt-5.3-codex` and later, preserve and resend phase on all assistant messages. Omitting it can degrade performance. Not used for user messages.
+type OutputMessageItemPhaseUnion struct {
+	OutputMessageItemPhaseCommentary  *OutputMessageItemPhaseCommentary  `queryParam:"inline" union:"member"`
+	OutputMessageItemPhaseFinalAnswer *OutputMessageItemPhaseFinalAnswer `queryParam:"inline" union:"member"`
+
+	Type OutputMessageItemPhaseUnionType
+}
+
+func CreateOutputMessageItemPhaseUnionOutputMessageItemPhaseCommentary(outputMessageItemPhaseCommentary OutputMessageItemPhaseCommentary) OutputMessageItemPhaseUnion {
+	typ := OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseCommentary
+
+	return OutputMessageItemPhaseUnion{
+		OutputMessageItemPhaseCommentary: &outputMessageItemPhaseCommentary,
+		Type:                             typ,
+	}
+}
+
+func CreateOutputMessageItemPhaseUnionOutputMessageItemPhaseFinalAnswer(outputMessageItemPhaseFinalAnswer OutputMessageItemPhaseFinalAnswer) OutputMessageItemPhaseUnion {
+	typ := OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseFinalAnswer
+
+	return OutputMessageItemPhaseUnion{
+		OutputMessageItemPhaseFinalAnswer: &outputMessageItemPhaseFinalAnswer,
+		Type:                              typ,
+	}
+}
+
+func (u *OutputMessageItemPhaseUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OutputMessageItemPhaseUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var outputMessageItemPhaseCommentary OutputMessageItemPhaseCommentary = OutputMessageItemPhaseCommentary("")
+	if err := utils.UnmarshalJSON(data, &outputMessageItemPhaseCommentary, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseCommentary,
+			Value: &outputMessageItemPhaseCommentary,
+		})
+	}
+
+	var outputMessageItemPhaseFinalAnswer OutputMessageItemPhaseFinalAnswer = OutputMessageItemPhaseFinalAnswer("")
+	if err := utils.UnmarshalJSON(data, &outputMessageItemPhaseFinalAnswer, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseFinalAnswer,
+			Value: &outputMessageItemPhaseFinalAnswer,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputMessageItemPhaseUnion")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputMessageItemPhaseUnion")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(OutputMessageItemPhaseUnionType)
+	switch best.Type {
+	case OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseCommentary:
+		u.OutputMessageItemPhaseCommentary = best.Value.(*OutputMessageItemPhaseCommentary)
+		return nil
+	case OutputMessageItemPhaseUnionTypeOutputMessageItemPhaseFinalAnswer:
+		u.OutputMessageItemPhaseFinalAnswer = best.Value.(*OutputMessageItemPhaseFinalAnswer)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputMessageItemPhaseUnion")
+}
+
+func (u OutputMessageItemPhaseUnion) MarshalJSON() ([]byte, error) {
+	if u.OutputMessageItemPhaseCommentary != nil {
+		return utils.MarshalJSON(u.OutputMessageItemPhaseCommentary, "", true)
+	}
+
+	if u.OutputMessageItemPhaseFinalAnswer != nil {
+		return utils.MarshalJSON(u.OutputMessageItemPhaseFinalAnswer, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OutputMessageItemPhaseUnion")
+}
+
+type OutputMessageItemRole string
+
+const (
+	OutputMessageItemRoleAssistant OutputMessageItemRole = "assistant"
+)
+
+func (e OutputMessageItemRole) ToPointer() *OutputMessageItemRole {
+	return &e
+}
+func (e *OutputMessageItemRole) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "assistant":
+		*e = OutputMessageItemRole(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemRole", v)
+	}
+}
+
+type OutputMessageItemStatusInProgress string
+
+const (
+	OutputMessageItemStatusInProgressInProgress OutputMessageItemStatusInProgress = "in_progress"
+)
+
+func (e OutputMessageItemStatusInProgress) ToPointer() *OutputMessageItemStatusInProgress {
+	return &e
+}
+func (e *OutputMessageItemStatusInProgress) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "in_progress":
+		*e = OutputMessageItemStatusInProgress(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemStatusInProgress", v)
+	}
+}
+
+type OutputMessageItemStatusIncomplete string
+
+const (
+	OutputMessageItemStatusIncompleteIncomplete OutputMessageItemStatusIncomplete = "incomplete"
+)
+
+func (e OutputMessageItemStatusIncomplete) ToPointer() *OutputMessageItemStatusIncomplete {
+	return &e
+}
+func (e *OutputMessageItemStatusIncomplete) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "incomplete":
+		*e = OutputMessageItemStatusIncomplete(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemStatusIncomplete", v)
+	}
+}
+
+type OutputMessageItemStatusCompleted string
+
+const (
+	OutputMessageItemStatusCompletedCompleted OutputMessageItemStatusCompleted = "completed"
+)
+
+func (e OutputMessageItemStatusCompleted) ToPointer() *OutputMessageItemStatusCompleted {
+	return &e
+}
+func (e *OutputMessageItemStatusCompleted) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "completed":
+		*e = OutputMessageItemStatusCompleted(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemStatusCompleted", v)
+	}
+}
+
+type OutputMessageItemStatusUnionType string
+
+const (
+	OutputMessageItemStatusUnionTypeOutputMessageItemStatusCompleted  OutputMessageItemStatusUnionType = "OutputMessageItem_status_Completed"
+	OutputMessageItemStatusUnionTypeOutputMessageItemStatusIncomplete OutputMessageItemStatusUnionType = "OutputMessageItem_status_Incomplete"
+	OutputMessageItemStatusUnionTypeOutputMessageItemStatusInProgress OutputMessageItemStatusUnionType = "OutputMessageItem_status_InProgress"
+)
+
+type OutputMessageItemStatusUnion struct {
+	OutputMessageItemStatusCompleted  *OutputMessageItemStatusCompleted  `queryParam:"inline" union:"member"`
+	OutputMessageItemStatusIncomplete *OutputMessageItemStatusIncomplete `queryParam:"inline" union:"member"`
+	OutputMessageItemStatusInProgress *OutputMessageItemStatusInProgress `queryParam:"inline" union:"member"`
+
+	Type OutputMessageItemStatusUnionType
+}
+
+func CreateOutputMessageItemStatusUnionOutputMessageItemStatusCompleted(outputMessageItemStatusCompleted OutputMessageItemStatusCompleted) OutputMessageItemStatusUnion {
+	typ := OutputMessageItemStatusUnionTypeOutputMessageItemStatusCompleted
+
+	return OutputMessageItemStatusUnion{
+		OutputMessageItemStatusCompleted: &outputMessageItemStatusCompleted,
+		Type:                             typ,
+	}
+}
+
+func CreateOutputMessageItemStatusUnionOutputMessageItemStatusIncomplete(outputMessageItemStatusIncomplete OutputMessageItemStatusIncomplete) OutputMessageItemStatusUnion {
+	typ := OutputMessageItemStatusUnionTypeOutputMessageItemStatusIncomplete
+
+	return OutputMessageItemStatusUnion{
+		OutputMessageItemStatusIncomplete: &outputMessageItemStatusIncomplete,
+		Type:                              typ,
+	}
+}
+
+func CreateOutputMessageItemStatusUnionOutputMessageItemStatusInProgress(outputMessageItemStatusInProgress OutputMessageItemStatusInProgress) OutputMessageItemStatusUnion {
+	typ := OutputMessageItemStatusUnionTypeOutputMessageItemStatusInProgress
+
+	return OutputMessageItemStatusUnion{
+		OutputMessageItemStatusInProgress: &outputMessageItemStatusInProgress,
+		Type:                              typ,
+	}
+}
+
+func (u *OutputMessageItemStatusUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OutputMessageItemStatusUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var outputMessageItemStatusCompleted OutputMessageItemStatusCompleted = OutputMessageItemStatusCompleted("")
+	if err := utils.UnmarshalJSON(data, &outputMessageItemStatusCompleted, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputMessageItemStatusUnionTypeOutputMessageItemStatusCompleted,
+			Value: &outputMessageItemStatusCompleted,
+		})
+	}
+
+	var outputMessageItemStatusIncomplete OutputMessageItemStatusIncomplete = OutputMessageItemStatusIncomplete("")
+	if err := utils.UnmarshalJSON(data, &outputMessageItemStatusIncomplete, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputMessageItemStatusUnionTypeOutputMessageItemStatusIncomplete,
+			Value: &outputMessageItemStatusIncomplete,
+		})
+	}
+
+	var outputMessageItemStatusInProgress OutputMessageItemStatusInProgress = OutputMessageItemStatusInProgress("")
+	if err := utils.UnmarshalJSON(data, &outputMessageItemStatusInProgress, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputMessageItemStatusUnionTypeOutputMessageItemStatusInProgress,
+			Value: &outputMessageItemStatusInProgress,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputMessageItemStatusUnion")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputMessageItemStatusUnion")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(OutputMessageItemStatusUnionType)
+	switch best.Type {
+	case OutputMessageItemStatusUnionTypeOutputMessageItemStatusCompleted:
+		u.OutputMessageItemStatusCompleted = best.Value.(*OutputMessageItemStatusCompleted)
+		return nil
+	case OutputMessageItemStatusUnionTypeOutputMessageItemStatusIncomplete:
+		u.OutputMessageItemStatusIncomplete = best.Value.(*OutputMessageItemStatusIncomplete)
+		return nil
+	case OutputMessageItemStatusUnionTypeOutputMessageItemStatusInProgress:
+		u.OutputMessageItemStatusInProgress = best.Value.(*OutputMessageItemStatusInProgress)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputMessageItemStatusUnion")
+}
+
+func (u OutputMessageItemStatusUnion) MarshalJSON() ([]byte, error) {
+	if u.OutputMessageItemStatusCompleted != nil {
+		return utils.MarshalJSON(u.OutputMessageItemStatusCompleted, "", true)
+	}
+
+	if u.OutputMessageItemStatusIncomplete != nil {
+		return utils.MarshalJSON(u.OutputMessageItemStatusIncomplete, "", true)
+	}
+
+	if u.OutputMessageItemStatusInProgress != nil {
+		return utils.MarshalJSON(u.OutputMessageItemStatusInProgress, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OutputMessageItemStatusUnion")
+}
+
+type OutputMessageItemType string
+
+const (
+	OutputMessageItemTypeMessage OutputMessageItemType = "message"
+)
+
+func (e OutputMessageItemType) ToPointer() *OutputMessageItemType {
+	return &e
+}
+func (e *OutputMessageItemType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "message":
+		*e = OutputMessageItemType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputMessageItemType", v)
+	}
+}
+
+// OutputMessageItem - An output message item
+type OutputMessageItem struct {
+	Content []OutputMessageItemContent `json:"content"`
+	ID      string                     `json:"id"`
+	// The phase of an assistant message. Use `commentary` for an intermediate assistant message and `final_answer` for the final assistant message. For follow-up requests with models like `gpt-5.3-codex` and later, preserve and resend phase on all assistant messages. Omitting it can degrade performance. Not used for user messages.
+	Phase  optionalnullable.OptionalNullable[OutputMessageItemPhaseUnion] `json:"phase,omitzero"`
+	Role   OutputMessageItemRole                                          `json:"role"`
+	Status *OutputMessageItemStatusUnion                                  `json:"status,omitzero"`
+	Type   OutputMessageItemType                                          `json:"type"`
+}
+
+func (o OutputMessageItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputMessageItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputMessageItem) GetContent() []OutputMessageItemContent {
+	if o == nil {
+		return []OutputMessageItemContent{}
+	}
+	return o.Content
+}
+
+func (o *OutputMessageItem) GetID() string {
+	if o == nil {
+		return ""
+	}
+	return o.ID
+}
+
+func (o *OutputMessageItem) GetPhase() optionalnullable.OptionalNullable[OutputMessageItemPhaseUnion] {
+	if o == nil {
+		return nil
+	}
+	return o.Phase
+}
+
+func (o *OutputMessageItem) GetRole() OutputMessageItemRole {
+	if o == nil {
+		return OutputMessageItemRole("")
+	}
+	return o.Role
+}
+
+func (o *OutputMessageItem) GetStatus() *OutputMessageItemStatusUnion {
+	if o == nil {
+		return nil
+	}
+	return o.Status
+}
+
+func (o *OutputMessageItem) GetType() OutputMessageItemType {
+	if o == nil {
+		return OutputMessageItemType("")
+	}
+	return o.Type
+}

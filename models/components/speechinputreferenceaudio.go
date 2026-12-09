@@ -1,0 +1,63 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type SpeechInputReferenceAudioType string
+
+const (
+	SpeechInputReferenceAudioTypeInputAudio SpeechInputReferenceAudioType = "input_audio"
+)
+
+func (e SpeechInputReferenceAudioType) ToPointer() *SpeechInputReferenceAudioType {
+	return &e
+}
+func (e *SpeechInputReferenceAudioType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "input_audio":
+		*e = SpeechInputReferenceAudioType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "SpeechInputReferenceAudioType", v)
+	}
+}
+
+// SpeechInputReferenceAudio - Reference audio input for stateless voice cloning. Up to three parts per request; the Nth audio part is addressable from `input` as `@AudioN` on providers that support multiple references.
+type SpeechInputReferenceAudio struct {
+	// Reference audio input object
+	InputAudio SpeechInputReferenceAudioInput `json:"input_audio"`
+	Type       SpeechInputReferenceAudioType  `json:"type"`
+}
+
+func (s SpeechInputReferenceAudio) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(s, "", false)
+}
+
+func (s *SpeechInputReferenceAudio) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &s, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *SpeechInputReferenceAudio) GetInputAudio() SpeechInputReferenceAudioInput {
+	if s == nil {
+		return SpeechInputReferenceAudioInput{}
+	}
+	return s.InputAudio
+}
+
+func (s *SpeechInputReferenceAudio) GetType() SpeechInputReferenceAudioType {
+	if s == nil {
+		return SpeechInputReferenceAudioType("")
+	}
+	return s.Type
+}

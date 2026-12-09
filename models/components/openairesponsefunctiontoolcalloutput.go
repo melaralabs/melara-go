@@ -1,0 +1,336 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type OpenAIResponseFunctionToolCallOutputOutput1Type string
+
+const (
+	OpenAIResponseFunctionToolCallOutputOutput1TypeInputFile  OpenAIResponseFunctionToolCallOutputOutput1Type = "input_file"
+	OpenAIResponseFunctionToolCallOutputOutput1TypeInputImage OpenAIResponseFunctionToolCallOutputOutput1Type = "input_image"
+	OpenAIResponseFunctionToolCallOutputOutput1TypeInputText  OpenAIResponseFunctionToolCallOutputOutput1Type = "input_text"
+	OpenAIResponseFunctionToolCallOutputOutput1TypeUnknown    OpenAIResponseFunctionToolCallOutputOutput1Type = "UNKNOWN"
+)
+
+type OpenAIResponseFunctionToolCallOutputOutput1 struct {
+	InputText  *InputText      `queryParam:"inline" union:"member"`
+	InputImage *InputImage     `queryParam:"inline" union:"member"`
+	InputFile  *InputFile      `queryParam:"inline" union:"member"`
+	UnknownRaw json.RawMessage `json:"-" union:"unknown"`
+
+	Type OpenAIResponseFunctionToolCallOutputOutput1Type
+}
+
+func CreateOpenAIResponseFunctionToolCallOutputOutput1InputFile(inputFile InputFile) OpenAIResponseFunctionToolCallOutputOutput1 {
+	typ := OpenAIResponseFunctionToolCallOutputOutput1TypeInputFile
+
+	typStr := InputFileType(typ)
+	inputFile.Type = typStr
+
+	return OpenAIResponseFunctionToolCallOutputOutput1{
+		InputFile: &inputFile,
+		Type:      typ,
+	}
+}
+
+func CreateOpenAIResponseFunctionToolCallOutputOutput1InputImage(inputImage InputImage) OpenAIResponseFunctionToolCallOutputOutput1 {
+	typ := OpenAIResponseFunctionToolCallOutputOutput1TypeInputImage
+
+	typStr := InputImageType(typ)
+	inputImage.Type = typStr
+
+	return OpenAIResponseFunctionToolCallOutputOutput1{
+		InputImage: &inputImage,
+		Type:       typ,
+	}
+}
+
+func CreateOpenAIResponseFunctionToolCallOutputOutput1InputText(inputText InputText) OpenAIResponseFunctionToolCallOutputOutput1 {
+	typ := OpenAIResponseFunctionToolCallOutputOutput1TypeInputText
+
+	typStr := InputTextType(typ)
+	inputText.Type = typStr
+
+	return OpenAIResponseFunctionToolCallOutputOutput1{
+		InputText: &inputText,
+		Type:      typ,
+	}
+}
+
+func CreateOpenAIResponseFunctionToolCallOutputOutput1Unknown(raw json.RawMessage) OpenAIResponseFunctionToolCallOutputOutput1 {
+	return OpenAIResponseFunctionToolCallOutputOutput1{
+		UnknownRaw: raw,
+		Type:       OpenAIResponseFunctionToolCallOutputOutput1TypeUnknown,
+	}
+}
+
+func (u OpenAIResponseFunctionToolCallOutputOutput1) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u OpenAIResponseFunctionToolCallOutputOutput1) IsUnknown() bool {
+	return u.Type == OpenAIResponseFunctionToolCallOutputOutput1TypeUnknown
+}
+
+func (u *OpenAIResponseFunctionToolCallOutputOutput1) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OpenAIResponseFunctionToolCallOutputOutput1{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenAIResponseFunctionToolCallOutputOutput1TypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenAIResponseFunctionToolCallOutputOutput1TypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "input_file":
+		inputFile := new(InputFile)
+		if err := utils.UnmarshalJSON(data, &inputFile, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_file", "InputFile", "OpenAIResponseFunctionToolCallOutputOutput1", err)
+		}
+
+		u.InputFile = inputFile
+		u.Type = OpenAIResponseFunctionToolCallOutputOutput1TypeInputFile
+		return nil
+	case "input_image":
+		inputImage := new(InputImage)
+		if err := utils.UnmarshalJSON(data, &inputImage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_image", "InputImage", "OpenAIResponseFunctionToolCallOutputOutput1", err)
+		}
+
+		u.InputImage = inputImage
+		u.Type = OpenAIResponseFunctionToolCallOutputOutput1TypeInputImage
+		return nil
+	case "input_text":
+		inputText := new(InputText)
+		if err := utils.UnmarshalJSON(data, &inputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_text", "InputText", "OpenAIResponseFunctionToolCallOutputOutput1", err)
+		}
+
+		u.InputText = inputText
+		u.Type = OpenAIResponseFunctionToolCallOutputOutput1TypeInputText
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenAIResponseFunctionToolCallOutputOutput1TypeUnknown
+		return nil
+	}
+
+}
+
+func (u OpenAIResponseFunctionToolCallOutputOutput1) MarshalJSON() ([]byte, error) {
+	if u.InputText != nil {
+		return utils.MarshalJSON(u.InputText, "", true)
+	}
+
+	if u.InputImage != nil {
+		return utils.MarshalJSON(u.InputImage, "", true)
+	}
+
+	if u.InputFile != nil {
+		return utils.MarshalJSON(u.InputFile, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OpenAIResponseFunctionToolCallOutputOutput1")
+}
+
+type OpenAIResponseFunctionToolCallOutputOutput2Type string
+
+const (
+	OpenAIResponseFunctionToolCallOutputOutput2TypeStr                                                OpenAIResponseFunctionToolCallOutputOutput2Type = "str"
+	OpenAIResponseFunctionToolCallOutputOutput2TypeArrayOfOpenAIResponseFunctionToolCallOutputOutput1 OpenAIResponseFunctionToolCallOutputOutput2Type = "arrayOfOpenAIResponseFunctionToolCallOutputOutput1"
+)
+
+type OpenAIResponseFunctionToolCallOutputOutput2 struct {
+	Str                                                *string                                       `queryParam:"inline" union:"member"`
+	ArrayOfOpenAIResponseFunctionToolCallOutputOutput1 []OpenAIResponseFunctionToolCallOutputOutput1 `queryParam:"inline" union:"member"`
+
+	Type OpenAIResponseFunctionToolCallOutputOutput2Type
+}
+
+func CreateOpenAIResponseFunctionToolCallOutputOutput2Str(str string) OpenAIResponseFunctionToolCallOutputOutput2 {
+	typ := OpenAIResponseFunctionToolCallOutputOutput2TypeStr
+
+	return OpenAIResponseFunctionToolCallOutputOutput2{
+		Str:  &str,
+		Type: typ,
+	}
+}
+
+func CreateOpenAIResponseFunctionToolCallOutputOutput2ArrayOfOpenAIResponseFunctionToolCallOutputOutput1(arrayOfOpenAIResponseFunctionToolCallOutputOutput1 []OpenAIResponseFunctionToolCallOutputOutput1) OpenAIResponseFunctionToolCallOutputOutput2 {
+	typ := OpenAIResponseFunctionToolCallOutputOutput2TypeArrayOfOpenAIResponseFunctionToolCallOutputOutput1
+
+	return OpenAIResponseFunctionToolCallOutputOutput2{
+		ArrayOfOpenAIResponseFunctionToolCallOutputOutput1: arrayOfOpenAIResponseFunctionToolCallOutputOutput1,
+		Type: typ,
+	}
+}
+
+func (u *OpenAIResponseFunctionToolCallOutputOutput2) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OpenAIResponseFunctionToolCallOutputOutput2{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var str string = ""
+	if err := utils.UnmarshalJSON(data, &str, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OpenAIResponseFunctionToolCallOutputOutput2TypeStr,
+			Value: &str,
+		})
+	}
+
+	var arrayOfOpenAIResponseFunctionToolCallOutputOutput1 []OpenAIResponseFunctionToolCallOutputOutput1 = []OpenAIResponseFunctionToolCallOutputOutput1{}
+	if err := utils.UnmarshalJSON(data, &arrayOfOpenAIResponseFunctionToolCallOutputOutput1, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OpenAIResponseFunctionToolCallOutputOutput2TypeArrayOfOpenAIResponseFunctionToolCallOutputOutput1,
+			Value: arrayOfOpenAIResponseFunctionToolCallOutputOutput1,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OpenAIResponseFunctionToolCallOutputOutput2")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OpenAIResponseFunctionToolCallOutputOutput2")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(OpenAIResponseFunctionToolCallOutputOutput2Type)
+	switch best.Type {
+	case OpenAIResponseFunctionToolCallOutputOutput2TypeStr:
+		u.Str = best.Value.(*string)
+		return nil
+	case OpenAIResponseFunctionToolCallOutputOutput2TypeArrayOfOpenAIResponseFunctionToolCallOutputOutput1:
+		u.ArrayOfOpenAIResponseFunctionToolCallOutputOutput1 = best.Value.([]OpenAIResponseFunctionToolCallOutputOutput1)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OpenAIResponseFunctionToolCallOutputOutput2")
+}
+
+func (u OpenAIResponseFunctionToolCallOutputOutput2) MarshalJSON() ([]byte, error) {
+	if u.Str != nil {
+		return utils.MarshalJSON(u.Str, "", true)
+	}
+
+	if u.ArrayOfOpenAIResponseFunctionToolCallOutputOutput1 != nil {
+		return utils.MarshalJSON(u.ArrayOfOpenAIResponseFunctionToolCallOutputOutput1, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OpenAIResponseFunctionToolCallOutputOutput2")
+}
+
+type OpenAIResponseFunctionToolCallOutputType string
+
+const (
+	OpenAIResponseFunctionToolCallOutputTypeFunctionCallOutput OpenAIResponseFunctionToolCallOutputType = "function_call_output"
+)
+
+func (e OpenAIResponseFunctionToolCallOutputType) ToPointer() *OpenAIResponseFunctionToolCallOutputType {
+	return &e
+}
+func (e *OpenAIResponseFunctionToolCallOutputType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "function_call_output":
+		*e = OpenAIResponseFunctionToolCallOutputType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OpenAIResponseFunctionToolCallOutputType", v)
+	}
+}
+
+type OpenAIResponseFunctionToolCallOutput struct {
+	CallID string                                            `json:"call_id"`
+	ID     optionalnullable.OptionalNullable[string]         `json:"id,omitzero"`
+	Output OpenAIResponseFunctionToolCallOutputOutput2       `json:"output"`
+	Status optionalnullable.OptionalNullable[ToolCallStatus] `json:"status,omitzero"`
+	Type   OpenAIResponseFunctionToolCallOutputType          `json:"type"`
+}
+
+func (o OpenAIResponseFunctionToolCallOutput) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OpenAIResponseFunctionToolCallOutput) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OpenAIResponseFunctionToolCallOutput) GetCallID() string {
+	if o == nil {
+		return ""
+	}
+	return o.CallID
+}
+
+func (o *OpenAIResponseFunctionToolCallOutput) GetID() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.ID
+}
+
+func (o *OpenAIResponseFunctionToolCallOutput) GetOutput() OpenAIResponseFunctionToolCallOutputOutput2 {
+	if o == nil {
+		return OpenAIResponseFunctionToolCallOutputOutput2{}
+	}
+	return o.Output
+}
+
+func (o *OpenAIResponseFunctionToolCallOutput) GetStatus() optionalnullable.OptionalNullable[ToolCallStatus] {
+	if o == nil {
+		return nil
+	}
+	return o.Status
+}
+
+func (o *OpenAIResponseFunctionToolCallOutput) GetType() OpenAIResponseFunctionToolCallOutputType {
+	if o == nil {
+		return OpenAIResponseFunctionToolCallOutputType("")
+	}
+	return o.Type
+}

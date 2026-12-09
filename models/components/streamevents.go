@@ -1,0 +1,1621 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type StreamEventsType string
+
+const (
+	StreamEventsTypeError                                    StreamEventsType = "error"
+	StreamEventsTypeResponseApplyPatchCallOperationDiffDelta StreamEventsType = "response.apply_patch_call_operation_diff.delta"
+	StreamEventsTypeResponseApplyPatchCallOperationDiffDone  StreamEventsType = "response.apply_patch_call_operation_diff.done"
+	StreamEventsTypeResponseCodeInterpreterCallCodeDelta     StreamEventsType = "response.code_interpreter_call_code.delta"
+	StreamEventsTypeResponseCodeInterpreterCallCodeDone      StreamEventsType = "response.code_interpreter_call_code.done"
+	StreamEventsTypeResponseCodeInterpreterCallCompleted     StreamEventsType = "response.code_interpreter_call.completed"
+	StreamEventsTypeResponseCodeInterpreterCallInProgress    StreamEventsType = "response.code_interpreter_call.in_progress"
+	StreamEventsTypeResponseCodeInterpreterCallInterpreting  StreamEventsType = "response.code_interpreter_call.interpreting"
+	StreamEventsTypeResponseCompleted                        StreamEventsType = "response.completed"
+	StreamEventsTypeResponseContentPartAdded                 StreamEventsType = "response.content_part.added"
+	StreamEventsTypeResponseContentPartDone                  StreamEventsType = "response.content_part.done"
+	StreamEventsTypeResponseCreated                          StreamEventsType = "response.created"
+	StreamEventsTypeResponseCustomToolCallInputDelta         StreamEventsType = "response.custom_tool_call_input.delta"
+	StreamEventsTypeResponseCustomToolCallInputDone          StreamEventsType = "response.custom_tool_call_input.done"
+	StreamEventsTypeResponseDebug                            StreamEventsType = "response.debug"
+	StreamEventsTypeResponseFailed                           StreamEventsType = "response.failed"
+	StreamEventsTypeResponseFunctionCallArgumentsDelta       StreamEventsType = "response.function_call_arguments.delta"
+	StreamEventsTypeResponseFunctionCallArgumentsDone        StreamEventsType = "response.function_call_arguments.done"
+	StreamEventsTypeResponseFusionCallAnalysisCompleted      StreamEventsType = "response.fusion_call.analysis.completed"
+	StreamEventsTypeResponseFusionCallAnalysisInProgress     StreamEventsType = "response.fusion_call.analysis.in_progress"
+	StreamEventsTypeResponseFusionCallCompleted              StreamEventsType = "response.fusion_call.completed"
+	StreamEventsTypeResponseFusionCallInProgress             StreamEventsType = "response.fusion_call.in_progress"
+	StreamEventsTypeResponseFusionCallPanelAdded             StreamEventsType = "response.fusion_call.panel.added"
+	StreamEventsTypeResponseFusionCallPanelCompleted         StreamEventsType = "response.fusion_call.panel.completed"
+	StreamEventsTypeResponseFusionCallPanelDelta             StreamEventsType = "response.fusion_call.panel.delta"
+	StreamEventsTypeResponseFusionCallPanelFailed            StreamEventsType = "response.fusion_call.panel.failed"
+	StreamEventsTypeResponseFusionCallPanelReasoningDelta    StreamEventsType = "response.fusion_call.panel.reasoning.delta"
+	StreamEventsTypeResponseImageGenerationCallCompleted     StreamEventsType = "response.image_generation_call.completed"
+	StreamEventsTypeResponseImageGenerationCallGenerating    StreamEventsType = "response.image_generation_call.generating"
+	StreamEventsTypeResponseImageGenerationCallInProgress    StreamEventsType = "response.image_generation_call.in_progress"
+	StreamEventsTypeResponseImageGenerationCallPartialImage  StreamEventsType = "response.image_generation_call.partial_image"
+	StreamEventsTypeResponseInProgress                       StreamEventsType = "response.in_progress"
+	StreamEventsTypeResponseIncomplete                       StreamEventsType = "response.incomplete"
+	StreamEventsTypeResponseMcpCallArgumentsDelta            StreamEventsType = "response.mcp_call_arguments.delta"
+	StreamEventsTypeResponseMcpCallArgumentsDone             StreamEventsType = "response.mcp_call_arguments.done"
+	StreamEventsTypeResponseMcpCallCompleted                 StreamEventsType = "response.mcp_call.completed"
+	StreamEventsTypeResponseMcpCallFailed                    StreamEventsType = "response.mcp_call.failed"
+	StreamEventsTypeResponseMcpCallInProgress                StreamEventsType = "response.mcp_call.in_progress"
+	StreamEventsTypeResponseMcpListToolsCompleted            StreamEventsType = "response.mcp_list_tools.completed"
+	StreamEventsTypeResponseMcpListToolsFailed               StreamEventsType = "response.mcp_list_tools.failed"
+	StreamEventsTypeResponseMcpListToolsInProgress           StreamEventsType = "response.mcp_list_tools.in_progress"
+	StreamEventsTypeResponseOutputItemAdded                  StreamEventsType = "response.output_item.added"
+	StreamEventsTypeResponseOutputItemDone                   StreamEventsType = "response.output_item.done"
+	StreamEventsTypeResponseOutputTextAnnotationAdded        StreamEventsType = "response.output_text.annotation.added"
+	StreamEventsTypeResponseOutputTextDelta                  StreamEventsType = "response.output_text.delta"
+	StreamEventsTypeResponseOutputTextDone                   StreamEventsType = "response.output_text.done"
+	StreamEventsTypeResponseReasoningSummaryPartAdded        StreamEventsType = "response.reasoning_summary_part.added"
+	StreamEventsTypeResponseReasoningSummaryPartDone         StreamEventsType = "response.reasoning_summary_part.done"
+	StreamEventsTypeResponseReasoningSummaryTextDelta        StreamEventsType = "response.reasoning_summary_text.delta"
+	StreamEventsTypeResponseReasoningSummaryTextDone         StreamEventsType = "response.reasoning_summary_text.done"
+	StreamEventsTypeResponseReasoningTextDelta               StreamEventsType = "response.reasoning_text.delta"
+	StreamEventsTypeResponseReasoningTextDone                StreamEventsType = "response.reasoning_text.done"
+	StreamEventsTypeResponseRefusalDelta                     StreamEventsType = "response.refusal.delta"
+	StreamEventsTypeResponseRefusalDone                      StreamEventsType = "response.refusal.done"
+	StreamEventsTypeResponseWebSearchCallCompleted           StreamEventsType = "response.web_search_call.completed"
+	StreamEventsTypeResponseWebSearchCallInProgress          StreamEventsType = "response.web_search_call.in_progress"
+	StreamEventsTypeResponseWebSearchCallSearching           StreamEventsType = "response.web_search_call.searching"
+	StreamEventsTypeUnknown                                  StreamEventsType = "UNKNOWN"
+)
+
+// StreamEvents - Union of all possible event types emitted during response streaming
+type StreamEvents struct {
+	OpenResponsesCreatedEvent             *OpenResponsesCreatedEvent             `queryParam:"inline" union:"member"`
+	OpenResponsesInProgressEvent          *OpenResponsesInProgressEvent          `queryParam:"inline" union:"member"`
+	StreamEventsResponseCompleted         *StreamEventsResponseCompleted         `queryParam:"inline" union:"member"`
+	StreamEventsResponseIncomplete        *StreamEventsResponseIncomplete        `queryParam:"inline" union:"member"`
+	StreamEventsResponseFailed            *StreamEventsResponseFailed            `queryParam:"inline" union:"member"`
+	ErrorEvent                            *ErrorEvent                            `queryParam:"inline" union:"member"`
+	StreamEventsResponseOutputItemAdded   *StreamEventsResponseOutputItemAdded   `queryParam:"inline" union:"member"`
+	StreamEventsResponseOutputItemDone    *StreamEventsResponseOutputItemDone    `queryParam:"inline" union:"member"`
+	ContentPartAddedEvent                 *ContentPartAddedEvent                 `queryParam:"inline" union:"member"`
+	ContentPartDoneEvent                  *ContentPartDoneEvent                  `queryParam:"inline" union:"member"`
+	TextDeltaEvent                        *TextDeltaEvent                        `queryParam:"inline" union:"member"`
+	TextDoneEvent                         *TextDoneEvent                         `queryParam:"inline" union:"member"`
+	RefusalDeltaEvent                     *RefusalDeltaEvent                     `queryParam:"inline" union:"member"`
+	RefusalDoneEvent                      *RefusalDoneEvent                      `queryParam:"inline" union:"member"`
+	AnnotationAddedEvent                  *AnnotationAddedEvent                  `queryParam:"inline" union:"member"`
+	FunctionCallArgsDeltaEvent            *FunctionCallArgsDeltaEvent            `queryParam:"inline" union:"member"`
+	FunctionCallArgsDoneEvent             *FunctionCallArgsDoneEvent             `queryParam:"inline" union:"member"`
+	ReasoningDeltaEvent                   *ReasoningDeltaEvent                   `queryParam:"inline" union:"member"`
+	ReasoningDoneEvent                    *ReasoningDoneEvent                    `queryParam:"inline" union:"member"`
+	ReasoningSummaryPartAddedEvent        *ReasoningSummaryPartAddedEvent        `queryParam:"inline" union:"member"`
+	ReasoningSummaryPartDoneEvent         *ReasoningSummaryPartDoneEvent         `queryParam:"inline" union:"member"`
+	ReasoningSummaryTextDeltaEvent        *ReasoningSummaryTextDeltaEvent        `queryParam:"inline" union:"member"`
+	ReasoningSummaryTextDoneEvent         *ReasoningSummaryTextDoneEvent         `queryParam:"inline" union:"member"`
+	ImageGenCallInProgressEvent           *ImageGenCallInProgressEvent           `queryParam:"inline" union:"member"`
+	ImageGenCallGeneratingEvent           *ImageGenCallGeneratingEvent           `queryParam:"inline" union:"member"`
+	ImageGenCallPartialImageEvent         *ImageGenCallPartialImageEvent         `queryParam:"inline" union:"member"`
+	ImageGenCallCompletedEvent            *ImageGenCallCompletedEvent            `queryParam:"inline" union:"member"`
+	CodeInterpreterCallInProgressEvent    *CodeInterpreterCallInProgressEvent    `queryParam:"inline" union:"member"`
+	CodeInterpreterCallInterpretingEvent  *CodeInterpreterCallInterpretingEvent  `queryParam:"inline" union:"member"`
+	CodeInterpreterCallCompletedEvent     *CodeInterpreterCallCompletedEvent     `queryParam:"inline" union:"member"`
+	CodeInterpreterCallCodeDeltaEvent     *CodeInterpreterCallCodeDeltaEvent     `queryParam:"inline" union:"member"`
+	CodeInterpreterCallCodeDoneEvent      *CodeInterpreterCallCodeDoneEvent      `queryParam:"inline" union:"member"`
+	WebSearchCallInProgressEvent          *WebSearchCallInProgressEvent          `queryParam:"inline" union:"member"`
+	WebSearchCallSearchingEvent           *WebSearchCallSearchingEvent           `queryParam:"inline" union:"member"`
+	WebSearchCallCompletedEvent           *WebSearchCallCompletedEvent           `queryParam:"inline" union:"member"`
+	CustomToolCallInputDeltaEvent         *CustomToolCallInputDeltaEvent         `queryParam:"inline" union:"member"`
+	CustomToolCallInputDoneEvent          *CustomToolCallInputDoneEvent          `queryParam:"inline" union:"member"`
+	ApplyPatchCallOperationDiffDeltaEvent *ApplyPatchCallOperationDiffDeltaEvent `queryParam:"inline" union:"member"`
+	ApplyPatchCallOperationDiffDoneEvent  *ApplyPatchCallOperationDiffDoneEvent  `queryParam:"inline" union:"member"`
+	FusionCallInProgressEvent             *FusionCallInProgressEvent             `queryParam:"inline" union:"member"`
+	FusionCallPanelAddedEvent             *FusionCallPanelAddedEvent             `queryParam:"inline" union:"member"`
+	FusionCallPanelDeltaEvent             *FusionCallPanelDeltaEvent             `queryParam:"inline" union:"member"`
+	FusionCallPanelReasoningDeltaEvent    *FusionCallPanelReasoningDeltaEvent    `queryParam:"inline" union:"member"`
+	FusionCallPanelCompletedEvent         *FusionCallPanelCompletedEvent         `queryParam:"inline" union:"member"`
+	FusionCallPanelFailedEvent            *FusionCallPanelFailedEvent            `queryParam:"inline" union:"member"`
+	FusionCallAnalysisInProgressEvent     *FusionCallAnalysisInProgressEvent     `queryParam:"inline" union:"member"`
+	FusionCallAnalysisCompletedEvent      *FusionCallAnalysisCompletedEvent      `queryParam:"inline" union:"member"`
+	FusionCallCompletedEvent              *FusionCallCompletedEvent              `queryParam:"inline" union:"member"`
+	McpListToolsInProgressEvent           *McpListToolsInProgressEvent           `queryParam:"inline" union:"member"`
+	McpListToolsCompletedEvent            *McpListToolsCompletedEvent            `queryParam:"inline" union:"member"`
+	McpListToolsFailedEvent               *McpListToolsFailedEvent               `queryParam:"inline" union:"member"`
+	McpCallInProgressEvent                *McpCallInProgressEvent                `queryParam:"inline" union:"member"`
+	McpCallArgumentsDeltaEvent            *McpCallArgumentsDeltaEvent            `queryParam:"inline" union:"member"`
+	McpCallArgumentsDoneEvent             *McpCallArgumentsDoneEvent             `queryParam:"inline" union:"member"`
+	McpCallCompletedEvent                 *McpCallCompletedEvent                 `queryParam:"inline" union:"member"`
+	McpCallFailedEvent                    *McpCallFailedEvent                    `queryParam:"inline" union:"member"`
+	DebugEvent                            *DebugEvent                            `queryParam:"inline" union:"member"`
+	UnknownRaw                            json.RawMessage                        `json:"-" union:"unknown"`
+
+	Type StreamEventsType
+}
+
+func CreateStreamEventsError(errorT ErrorEvent) StreamEvents {
+	typ := StreamEventsTypeError
+
+	typStr := ErrorEventType(typ)
+	errorT.Type = typStr
+
+	return StreamEvents{
+		ErrorEvent: &errorT,
+		Type:       typ,
+	}
+}
+
+func CreateStreamEventsResponseApplyPatchCallOperationDiffDelta(responseApplyPatchCallOperationDiffDelta ApplyPatchCallOperationDiffDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseApplyPatchCallOperationDiffDelta
+
+	typStr := ApplyPatchCallOperationDiffDeltaEventType(typ)
+	responseApplyPatchCallOperationDiffDelta.Type = typStr
+
+	return StreamEvents{
+		ApplyPatchCallOperationDiffDeltaEvent: &responseApplyPatchCallOperationDiffDelta,
+		Type:                                  typ,
+	}
+}
+
+func CreateStreamEventsResponseApplyPatchCallOperationDiffDone(responseApplyPatchCallOperationDiffDone ApplyPatchCallOperationDiffDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseApplyPatchCallOperationDiffDone
+
+	typStr := ApplyPatchCallOperationDiffDoneEventType(typ)
+	responseApplyPatchCallOperationDiffDone.Type = typStr
+
+	return StreamEvents{
+		ApplyPatchCallOperationDiffDoneEvent: &responseApplyPatchCallOperationDiffDone,
+		Type:                                 typ,
+	}
+}
+
+func CreateStreamEventsResponseCodeInterpreterCallCodeDelta(responseCodeInterpreterCallCodeDelta CodeInterpreterCallCodeDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCodeInterpreterCallCodeDelta
+
+	typStr := CodeInterpreterCallCodeDeltaEventType(typ)
+	responseCodeInterpreterCallCodeDelta.Type = typStr
+
+	return StreamEvents{
+		CodeInterpreterCallCodeDeltaEvent: &responseCodeInterpreterCallCodeDelta,
+		Type:                              typ,
+	}
+}
+
+func CreateStreamEventsResponseCodeInterpreterCallCodeDone(responseCodeInterpreterCallCodeDone CodeInterpreterCallCodeDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCodeInterpreterCallCodeDone
+
+	typStr := CodeInterpreterCallCodeDoneEventType(typ)
+	responseCodeInterpreterCallCodeDone.Type = typStr
+
+	return StreamEvents{
+		CodeInterpreterCallCodeDoneEvent: &responseCodeInterpreterCallCodeDone,
+		Type:                             typ,
+	}
+}
+
+func CreateStreamEventsResponseCodeInterpreterCallCompleted(responseCodeInterpreterCallCompleted CodeInterpreterCallCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCodeInterpreterCallCompleted
+
+	typStr := CodeInterpreterCallCompletedEventType(typ)
+	responseCodeInterpreterCallCompleted.Type = typStr
+
+	return StreamEvents{
+		CodeInterpreterCallCompletedEvent: &responseCodeInterpreterCallCompleted,
+		Type:                              typ,
+	}
+}
+
+func CreateStreamEventsResponseCodeInterpreterCallInProgress(responseCodeInterpreterCallInProgress CodeInterpreterCallInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCodeInterpreterCallInProgress
+
+	typStr := CodeInterpreterCallInProgressEventType(typ)
+	responseCodeInterpreterCallInProgress.Type = typStr
+
+	return StreamEvents{
+		CodeInterpreterCallInProgressEvent: &responseCodeInterpreterCallInProgress,
+		Type:                               typ,
+	}
+}
+
+func CreateStreamEventsResponseCodeInterpreterCallInterpreting(responseCodeInterpreterCallInterpreting CodeInterpreterCallInterpretingEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCodeInterpreterCallInterpreting
+
+	typStr := CodeInterpreterCallInterpretingEventType(typ)
+	responseCodeInterpreterCallInterpreting.Type = typStr
+
+	return StreamEvents{
+		CodeInterpreterCallInterpretingEvent: &responseCodeInterpreterCallInterpreting,
+		Type:                                 typ,
+	}
+}
+
+func CreateStreamEventsResponseCompleted(responseCompleted StreamEventsResponseCompleted) StreamEvents {
+	typ := StreamEventsTypeResponseCompleted
+
+	typStr := StreamEventsResponseCompletedType(typ)
+	responseCompleted.Type = typStr
+
+	return StreamEvents{
+		StreamEventsResponseCompleted: &responseCompleted,
+		Type:                          typ,
+	}
+}
+
+func CreateStreamEventsResponseContentPartAdded(responseContentPartAdded ContentPartAddedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseContentPartAdded
+
+	typStr := ContentPartAddedEventType(typ)
+	responseContentPartAdded.Type = typStr
+
+	return StreamEvents{
+		ContentPartAddedEvent: &responseContentPartAdded,
+		Type:                  typ,
+	}
+}
+
+func CreateStreamEventsResponseContentPartDone(responseContentPartDone ContentPartDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseContentPartDone
+
+	typStr := ContentPartDoneEventType(typ)
+	responseContentPartDone.Type = typStr
+
+	return StreamEvents{
+		ContentPartDoneEvent: &responseContentPartDone,
+		Type:                 typ,
+	}
+}
+
+func CreateStreamEventsResponseCreated(responseCreated OpenResponsesCreatedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCreated
+
+	typStr := OpenResponsesCreatedEventType(typ)
+	responseCreated.Type = typStr
+
+	return StreamEvents{
+		OpenResponsesCreatedEvent: &responseCreated,
+		Type:                      typ,
+	}
+}
+
+func CreateStreamEventsResponseCustomToolCallInputDelta(responseCustomToolCallInputDelta CustomToolCallInputDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCustomToolCallInputDelta
+
+	typStr := CustomToolCallInputDeltaEventType(typ)
+	responseCustomToolCallInputDelta.Type = typStr
+
+	return StreamEvents{
+		CustomToolCallInputDeltaEvent: &responseCustomToolCallInputDelta,
+		Type:                          typ,
+	}
+}
+
+func CreateStreamEventsResponseCustomToolCallInputDone(responseCustomToolCallInputDone CustomToolCallInputDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseCustomToolCallInputDone
+
+	typStr := CustomToolCallInputDoneEventType(typ)
+	responseCustomToolCallInputDone.Type = typStr
+
+	return StreamEvents{
+		CustomToolCallInputDoneEvent: &responseCustomToolCallInputDone,
+		Type:                         typ,
+	}
+}
+
+func CreateStreamEventsResponseDebug(responseDebug DebugEvent) StreamEvents {
+	typ := StreamEventsTypeResponseDebug
+
+	typStr := DebugEventType(typ)
+	responseDebug.Type = typStr
+
+	return StreamEvents{
+		DebugEvent: &responseDebug,
+		Type:       typ,
+	}
+}
+
+func CreateStreamEventsResponseFailed(responseFailed StreamEventsResponseFailed) StreamEvents {
+	typ := StreamEventsTypeResponseFailed
+
+	typStr := StreamEventsResponseFailedType(typ)
+	responseFailed.Type = typStr
+
+	return StreamEvents{
+		StreamEventsResponseFailed: &responseFailed,
+		Type:                       typ,
+	}
+}
+
+func CreateStreamEventsResponseFunctionCallArgumentsDelta(responseFunctionCallArgumentsDelta FunctionCallArgsDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFunctionCallArgumentsDelta
+
+	typStr := FunctionCallArgsDeltaEventType(typ)
+	responseFunctionCallArgumentsDelta.Type = typStr
+
+	return StreamEvents{
+		FunctionCallArgsDeltaEvent: &responseFunctionCallArgumentsDelta,
+		Type:                       typ,
+	}
+}
+
+func CreateStreamEventsResponseFunctionCallArgumentsDone(responseFunctionCallArgumentsDone FunctionCallArgsDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFunctionCallArgumentsDone
+
+	typStr := FunctionCallArgsDoneEventType(typ)
+	responseFunctionCallArgumentsDone.Type = typStr
+
+	return StreamEvents{
+		FunctionCallArgsDoneEvent: &responseFunctionCallArgumentsDone,
+		Type:                      typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallAnalysisCompleted(responseFusionCallAnalysisCompleted FusionCallAnalysisCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallAnalysisCompleted
+
+	typStr := FusionCallAnalysisCompletedEventType(typ)
+	responseFusionCallAnalysisCompleted.Type = typStr
+
+	return StreamEvents{
+		FusionCallAnalysisCompletedEvent: &responseFusionCallAnalysisCompleted,
+		Type:                             typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallAnalysisInProgress(responseFusionCallAnalysisInProgress FusionCallAnalysisInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallAnalysisInProgress
+
+	typStr := FusionCallAnalysisInProgressEventType(typ)
+	responseFusionCallAnalysisInProgress.Type = typStr
+
+	return StreamEvents{
+		FusionCallAnalysisInProgressEvent: &responseFusionCallAnalysisInProgress,
+		Type:                              typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallCompleted(responseFusionCallCompleted FusionCallCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallCompleted
+
+	typStr := FusionCallCompletedEventType(typ)
+	responseFusionCallCompleted.Type = typStr
+
+	return StreamEvents{
+		FusionCallCompletedEvent: &responseFusionCallCompleted,
+		Type:                     typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallInProgress(responseFusionCallInProgress FusionCallInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallInProgress
+
+	typStr := FusionCallInProgressEventType(typ)
+	responseFusionCallInProgress.Type = typStr
+
+	return StreamEvents{
+		FusionCallInProgressEvent: &responseFusionCallInProgress,
+		Type:                      typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallPanelAdded(responseFusionCallPanelAdded FusionCallPanelAddedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallPanelAdded
+
+	typStr := FusionCallPanelAddedEventType(typ)
+	responseFusionCallPanelAdded.Type = typStr
+
+	return StreamEvents{
+		FusionCallPanelAddedEvent: &responseFusionCallPanelAdded,
+		Type:                      typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallPanelCompleted(responseFusionCallPanelCompleted FusionCallPanelCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallPanelCompleted
+
+	typStr := FusionCallPanelCompletedEventType(typ)
+	responseFusionCallPanelCompleted.Type = typStr
+
+	return StreamEvents{
+		FusionCallPanelCompletedEvent: &responseFusionCallPanelCompleted,
+		Type:                          typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallPanelDelta(responseFusionCallPanelDelta FusionCallPanelDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallPanelDelta
+
+	typStr := FusionCallPanelDeltaEventType(typ)
+	responseFusionCallPanelDelta.Type = typStr
+
+	return StreamEvents{
+		FusionCallPanelDeltaEvent: &responseFusionCallPanelDelta,
+		Type:                      typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallPanelFailed(responseFusionCallPanelFailed FusionCallPanelFailedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallPanelFailed
+
+	typStr := FusionCallPanelFailedEventType(typ)
+	responseFusionCallPanelFailed.Type = typStr
+
+	return StreamEvents{
+		FusionCallPanelFailedEvent: &responseFusionCallPanelFailed,
+		Type:                       typ,
+	}
+}
+
+func CreateStreamEventsResponseFusionCallPanelReasoningDelta(responseFusionCallPanelReasoningDelta FusionCallPanelReasoningDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseFusionCallPanelReasoningDelta
+
+	typStr := FusionCallPanelReasoningDeltaEventType(typ)
+	responseFusionCallPanelReasoningDelta.Type = typStr
+
+	return StreamEvents{
+		FusionCallPanelReasoningDeltaEvent: &responseFusionCallPanelReasoningDelta,
+		Type:                               typ,
+	}
+}
+
+func CreateStreamEventsResponseImageGenerationCallCompleted(responseImageGenerationCallCompleted ImageGenCallCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseImageGenerationCallCompleted
+
+	typStr := ImageGenCallCompletedEventType(typ)
+	responseImageGenerationCallCompleted.Type = typStr
+
+	return StreamEvents{
+		ImageGenCallCompletedEvent: &responseImageGenerationCallCompleted,
+		Type:                       typ,
+	}
+}
+
+func CreateStreamEventsResponseImageGenerationCallGenerating(responseImageGenerationCallGenerating ImageGenCallGeneratingEvent) StreamEvents {
+	typ := StreamEventsTypeResponseImageGenerationCallGenerating
+
+	typStr := ImageGenCallGeneratingEventType(typ)
+	responseImageGenerationCallGenerating.Type = typStr
+
+	return StreamEvents{
+		ImageGenCallGeneratingEvent: &responseImageGenerationCallGenerating,
+		Type:                        typ,
+	}
+}
+
+func CreateStreamEventsResponseImageGenerationCallInProgress(responseImageGenerationCallInProgress ImageGenCallInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseImageGenerationCallInProgress
+
+	typStr := ImageGenCallInProgressEventType(typ)
+	responseImageGenerationCallInProgress.Type = typStr
+
+	return StreamEvents{
+		ImageGenCallInProgressEvent: &responseImageGenerationCallInProgress,
+		Type:                        typ,
+	}
+}
+
+func CreateStreamEventsResponseImageGenerationCallPartialImage(responseImageGenerationCallPartialImage ImageGenCallPartialImageEvent) StreamEvents {
+	typ := StreamEventsTypeResponseImageGenerationCallPartialImage
+
+	typStr := ImageGenCallPartialImageEventType(typ)
+	responseImageGenerationCallPartialImage.Type = typStr
+
+	return StreamEvents{
+		ImageGenCallPartialImageEvent: &responseImageGenerationCallPartialImage,
+		Type:                          typ,
+	}
+}
+
+func CreateStreamEventsResponseInProgress(responseInProgress OpenResponsesInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseInProgress
+
+	typStr := OpenResponsesInProgressEventType(typ)
+	responseInProgress.Type = typStr
+
+	return StreamEvents{
+		OpenResponsesInProgressEvent: &responseInProgress,
+		Type:                         typ,
+	}
+}
+
+func CreateStreamEventsResponseIncomplete(responseIncomplete StreamEventsResponseIncomplete) StreamEvents {
+	typ := StreamEventsTypeResponseIncomplete
+
+	typStr := StreamEventsResponseIncompleteType(typ)
+	responseIncomplete.Type = typStr
+
+	return StreamEvents{
+		StreamEventsResponseIncomplete: &responseIncomplete,
+		Type:                           typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpCallArgumentsDelta(responseMcpCallArgumentsDelta McpCallArgumentsDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpCallArgumentsDelta
+
+	typStr := McpCallArgumentsDeltaEventType(typ)
+	responseMcpCallArgumentsDelta.Type = typStr
+
+	return StreamEvents{
+		McpCallArgumentsDeltaEvent: &responseMcpCallArgumentsDelta,
+		Type:                       typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpCallArgumentsDone(responseMcpCallArgumentsDone McpCallArgumentsDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpCallArgumentsDone
+
+	typStr := McpCallArgumentsDoneEventType(typ)
+	responseMcpCallArgumentsDone.Type = typStr
+
+	return StreamEvents{
+		McpCallArgumentsDoneEvent: &responseMcpCallArgumentsDone,
+		Type:                      typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpCallCompleted(responseMcpCallCompleted McpCallCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpCallCompleted
+
+	typStr := McpCallCompletedEventType(typ)
+	responseMcpCallCompleted.Type = typStr
+
+	return StreamEvents{
+		McpCallCompletedEvent: &responseMcpCallCompleted,
+		Type:                  typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpCallFailed(responseMcpCallFailed McpCallFailedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpCallFailed
+
+	typStr := McpCallFailedEventType(typ)
+	responseMcpCallFailed.Type = typStr
+
+	return StreamEvents{
+		McpCallFailedEvent: &responseMcpCallFailed,
+		Type:               typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpCallInProgress(responseMcpCallInProgress McpCallInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpCallInProgress
+
+	typStr := McpCallInProgressEventType(typ)
+	responseMcpCallInProgress.Type = typStr
+
+	return StreamEvents{
+		McpCallInProgressEvent: &responseMcpCallInProgress,
+		Type:                   typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpListToolsCompleted(responseMcpListToolsCompleted McpListToolsCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpListToolsCompleted
+
+	typStr := McpListToolsCompletedEventType(typ)
+	responseMcpListToolsCompleted.Type = typStr
+
+	return StreamEvents{
+		McpListToolsCompletedEvent: &responseMcpListToolsCompleted,
+		Type:                       typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpListToolsFailed(responseMcpListToolsFailed McpListToolsFailedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpListToolsFailed
+
+	typStr := McpListToolsFailedEventType(typ)
+	responseMcpListToolsFailed.Type = typStr
+
+	return StreamEvents{
+		McpListToolsFailedEvent: &responseMcpListToolsFailed,
+		Type:                    typ,
+	}
+}
+
+func CreateStreamEventsResponseMcpListToolsInProgress(responseMcpListToolsInProgress McpListToolsInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseMcpListToolsInProgress
+
+	typStr := McpListToolsInProgressEventType(typ)
+	responseMcpListToolsInProgress.Type = typStr
+
+	return StreamEvents{
+		McpListToolsInProgressEvent: &responseMcpListToolsInProgress,
+		Type:                        typ,
+	}
+}
+
+func CreateStreamEventsResponseOutputItemAdded(responseOutputItemAdded StreamEventsResponseOutputItemAdded) StreamEvents {
+	typ := StreamEventsTypeResponseOutputItemAdded
+
+	typStr := StreamEventsResponseOutputItemAddedType(typ)
+	responseOutputItemAdded.Type = typStr
+
+	return StreamEvents{
+		StreamEventsResponseOutputItemAdded: &responseOutputItemAdded,
+		Type:                                typ,
+	}
+}
+
+func CreateStreamEventsResponseOutputItemDone(responseOutputItemDone StreamEventsResponseOutputItemDone) StreamEvents {
+	typ := StreamEventsTypeResponseOutputItemDone
+
+	typStr := StreamEventsResponseOutputItemDoneType(typ)
+	responseOutputItemDone.Type = typStr
+
+	return StreamEvents{
+		StreamEventsResponseOutputItemDone: &responseOutputItemDone,
+		Type:                               typ,
+	}
+}
+
+func CreateStreamEventsResponseOutputTextAnnotationAdded(responseOutputTextAnnotationAdded AnnotationAddedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseOutputTextAnnotationAdded
+
+	typStr := AnnotationAddedEventType(typ)
+	responseOutputTextAnnotationAdded.Type = typStr
+
+	return StreamEvents{
+		AnnotationAddedEvent: &responseOutputTextAnnotationAdded,
+		Type:                 typ,
+	}
+}
+
+func CreateStreamEventsResponseOutputTextDelta(responseOutputTextDelta TextDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseOutputTextDelta
+
+	typStr := TextDeltaEventType(typ)
+	responseOutputTextDelta.Type = typStr
+
+	return StreamEvents{
+		TextDeltaEvent: &responseOutputTextDelta,
+		Type:           typ,
+	}
+}
+
+func CreateStreamEventsResponseOutputTextDone(responseOutputTextDone TextDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseOutputTextDone
+
+	typStr := TextDoneEventType(typ)
+	responseOutputTextDone.Type = typStr
+
+	return StreamEvents{
+		TextDoneEvent: &responseOutputTextDone,
+		Type:          typ,
+	}
+}
+
+func CreateStreamEventsResponseReasoningSummaryPartAdded(responseReasoningSummaryPartAdded ReasoningSummaryPartAddedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseReasoningSummaryPartAdded
+
+	typStr := ReasoningSummaryPartAddedEventType(typ)
+	responseReasoningSummaryPartAdded.Type = typStr
+
+	return StreamEvents{
+		ReasoningSummaryPartAddedEvent: &responseReasoningSummaryPartAdded,
+		Type:                           typ,
+	}
+}
+
+func CreateStreamEventsResponseReasoningSummaryPartDone(responseReasoningSummaryPartDone ReasoningSummaryPartDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseReasoningSummaryPartDone
+
+	typStr := ReasoningSummaryPartDoneEventType(typ)
+	responseReasoningSummaryPartDone.Type = typStr
+
+	return StreamEvents{
+		ReasoningSummaryPartDoneEvent: &responseReasoningSummaryPartDone,
+		Type:                          typ,
+	}
+}
+
+func CreateStreamEventsResponseReasoningSummaryTextDelta(responseReasoningSummaryTextDelta ReasoningSummaryTextDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseReasoningSummaryTextDelta
+
+	typStr := ReasoningSummaryTextDeltaEventType(typ)
+	responseReasoningSummaryTextDelta.Type = typStr
+
+	return StreamEvents{
+		ReasoningSummaryTextDeltaEvent: &responseReasoningSummaryTextDelta,
+		Type:                           typ,
+	}
+}
+
+func CreateStreamEventsResponseReasoningSummaryTextDone(responseReasoningSummaryTextDone ReasoningSummaryTextDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseReasoningSummaryTextDone
+
+	typStr := ReasoningSummaryTextDoneEventType(typ)
+	responseReasoningSummaryTextDone.Type = typStr
+
+	return StreamEvents{
+		ReasoningSummaryTextDoneEvent: &responseReasoningSummaryTextDone,
+		Type:                          typ,
+	}
+}
+
+func CreateStreamEventsResponseReasoningTextDelta(responseReasoningTextDelta ReasoningDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseReasoningTextDelta
+
+	typStr := ReasoningDeltaEventType(typ)
+	responseReasoningTextDelta.Type = typStr
+
+	return StreamEvents{
+		ReasoningDeltaEvent: &responseReasoningTextDelta,
+		Type:                typ,
+	}
+}
+
+func CreateStreamEventsResponseReasoningTextDone(responseReasoningTextDone ReasoningDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseReasoningTextDone
+
+	typStr := ReasoningDoneEventType(typ)
+	responseReasoningTextDone.Type = typStr
+
+	return StreamEvents{
+		ReasoningDoneEvent: &responseReasoningTextDone,
+		Type:               typ,
+	}
+}
+
+func CreateStreamEventsResponseRefusalDelta(responseRefusalDelta RefusalDeltaEvent) StreamEvents {
+	typ := StreamEventsTypeResponseRefusalDelta
+
+	typStr := RefusalDeltaEventType(typ)
+	responseRefusalDelta.Type = typStr
+
+	return StreamEvents{
+		RefusalDeltaEvent: &responseRefusalDelta,
+		Type:              typ,
+	}
+}
+
+func CreateStreamEventsResponseRefusalDone(responseRefusalDone RefusalDoneEvent) StreamEvents {
+	typ := StreamEventsTypeResponseRefusalDone
+
+	typStr := RefusalDoneEventType(typ)
+	responseRefusalDone.Type = typStr
+
+	return StreamEvents{
+		RefusalDoneEvent: &responseRefusalDone,
+		Type:             typ,
+	}
+}
+
+func CreateStreamEventsResponseWebSearchCallCompleted(responseWebSearchCallCompleted WebSearchCallCompletedEvent) StreamEvents {
+	typ := StreamEventsTypeResponseWebSearchCallCompleted
+
+	typStr := WebSearchCallCompletedEventType(typ)
+	responseWebSearchCallCompleted.Type = typStr
+
+	return StreamEvents{
+		WebSearchCallCompletedEvent: &responseWebSearchCallCompleted,
+		Type:                        typ,
+	}
+}
+
+func CreateStreamEventsResponseWebSearchCallInProgress(responseWebSearchCallInProgress WebSearchCallInProgressEvent) StreamEvents {
+	typ := StreamEventsTypeResponseWebSearchCallInProgress
+
+	typStr := WebSearchCallInProgressEventType(typ)
+	responseWebSearchCallInProgress.Type = typStr
+
+	return StreamEvents{
+		WebSearchCallInProgressEvent: &responseWebSearchCallInProgress,
+		Type:                         typ,
+	}
+}
+
+func CreateStreamEventsResponseWebSearchCallSearching(responseWebSearchCallSearching WebSearchCallSearchingEvent) StreamEvents {
+	typ := StreamEventsTypeResponseWebSearchCallSearching
+
+	typStr := WebSearchCallSearchingEventType(typ)
+	responseWebSearchCallSearching.Type = typStr
+
+	return StreamEvents{
+		WebSearchCallSearchingEvent: &responseWebSearchCallSearching,
+		Type:                        typ,
+	}
+}
+
+func CreateStreamEventsUnknown(raw json.RawMessage) StreamEvents {
+	return StreamEvents{
+		UnknownRaw: raw,
+		Type:       StreamEventsTypeUnknown,
+	}
+}
+
+func (u StreamEvents) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u StreamEvents) IsUnknown() bool {
+	return u.Type == StreamEventsTypeUnknown
+}
+
+func (u *StreamEvents) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = StreamEvents{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = StreamEventsTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = StreamEventsTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "error":
+		errorEvent := new(ErrorEvent)
+		if err := utils.UnmarshalJSON(data, &errorEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == error", "ErrorEvent", "StreamEvents", err)
+		}
+
+		u.ErrorEvent = errorEvent
+		u.Type = StreamEventsTypeError
+		return nil
+	case "response.apply_patch_call_operation_diff.delta":
+		applyPatchCallOperationDiffDeltaEvent := new(ApplyPatchCallOperationDiffDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &applyPatchCallOperationDiffDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.apply_patch_call_operation_diff.delta", "ApplyPatchCallOperationDiffDeltaEvent", "StreamEvents", err)
+		}
+
+		u.ApplyPatchCallOperationDiffDeltaEvent = applyPatchCallOperationDiffDeltaEvent
+		u.Type = StreamEventsTypeResponseApplyPatchCallOperationDiffDelta
+		return nil
+	case "response.apply_patch_call_operation_diff.done":
+		applyPatchCallOperationDiffDoneEvent := new(ApplyPatchCallOperationDiffDoneEvent)
+		if err := utils.UnmarshalJSON(data, &applyPatchCallOperationDiffDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.apply_patch_call_operation_diff.done", "ApplyPatchCallOperationDiffDoneEvent", "StreamEvents", err)
+		}
+
+		u.ApplyPatchCallOperationDiffDoneEvent = applyPatchCallOperationDiffDoneEvent
+		u.Type = StreamEventsTypeResponseApplyPatchCallOperationDiffDone
+		return nil
+	case "response.code_interpreter_call_code.delta":
+		codeInterpreterCallCodeDeltaEvent := new(CodeInterpreterCallCodeDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterCallCodeDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.code_interpreter_call_code.delta", "CodeInterpreterCallCodeDeltaEvent", "StreamEvents", err)
+		}
+
+		u.CodeInterpreterCallCodeDeltaEvent = codeInterpreterCallCodeDeltaEvent
+		u.Type = StreamEventsTypeResponseCodeInterpreterCallCodeDelta
+		return nil
+	case "response.code_interpreter_call_code.done":
+		codeInterpreterCallCodeDoneEvent := new(CodeInterpreterCallCodeDoneEvent)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterCallCodeDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.code_interpreter_call_code.done", "CodeInterpreterCallCodeDoneEvent", "StreamEvents", err)
+		}
+
+		u.CodeInterpreterCallCodeDoneEvent = codeInterpreterCallCodeDoneEvent
+		u.Type = StreamEventsTypeResponseCodeInterpreterCallCodeDone
+		return nil
+	case "response.code_interpreter_call.completed":
+		codeInterpreterCallCompletedEvent := new(CodeInterpreterCallCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterCallCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.code_interpreter_call.completed", "CodeInterpreterCallCompletedEvent", "StreamEvents", err)
+		}
+
+		u.CodeInterpreterCallCompletedEvent = codeInterpreterCallCompletedEvent
+		u.Type = StreamEventsTypeResponseCodeInterpreterCallCompleted
+		return nil
+	case "response.code_interpreter_call.in_progress":
+		codeInterpreterCallInProgressEvent := new(CodeInterpreterCallInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterCallInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.code_interpreter_call.in_progress", "CodeInterpreterCallInProgressEvent", "StreamEvents", err)
+		}
+
+		u.CodeInterpreterCallInProgressEvent = codeInterpreterCallInProgressEvent
+		u.Type = StreamEventsTypeResponseCodeInterpreterCallInProgress
+		return nil
+	case "response.code_interpreter_call.interpreting":
+		codeInterpreterCallInterpretingEvent := new(CodeInterpreterCallInterpretingEvent)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterCallInterpretingEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.code_interpreter_call.interpreting", "CodeInterpreterCallInterpretingEvent", "StreamEvents", err)
+		}
+
+		u.CodeInterpreterCallInterpretingEvent = codeInterpreterCallInterpretingEvent
+		u.Type = StreamEventsTypeResponseCodeInterpreterCallInterpreting
+		return nil
+	case "response.completed":
+		streamEventsResponseCompleted := new(StreamEventsResponseCompleted)
+		if err := utils.UnmarshalJSON(data, &streamEventsResponseCompleted, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.completed", "StreamEventsResponseCompleted", "StreamEvents", err)
+		}
+
+		u.StreamEventsResponseCompleted = streamEventsResponseCompleted
+		u.Type = StreamEventsTypeResponseCompleted
+		return nil
+	case "response.content_part.added":
+		contentPartAddedEvent := new(ContentPartAddedEvent)
+		if err := utils.UnmarshalJSON(data, &contentPartAddedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.content_part.added", "ContentPartAddedEvent", "StreamEvents", err)
+		}
+
+		u.ContentPartAddedEvent = contentPartAddedEvent
+		u.Type = StreamEventsTypeResponseContentPartAdded
+		return nil
+	case "response.content_part.done":
+		contentPartDoneEvent := new(ContentPartDoneEvent)
+		if err := utils.UnmarshalJSON(data, &contentPartDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.content_part.done", "ContentPartDoneEvent", "StreamEvents", err)
+		}
+
+		u.ContentPartDoneEvent = contentPartDoneEvent
+		u.Type = StreamEventsTypeResponseContentPartDone
+		return nil
+	case "response.created":
+		openResponsesCreatedEvent := new(OpenResponsesCreatedEvent)
+		if err := utils.UnmarshalJSON(data, &openResponsesCreatedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.created", "OpenResponsesCreatedEvent", "StreamEvents", err)
+		}
+
+		u.OpenResponsesCreatedEvent = openResponsesCreatedEvent
+		u.Type = StreamEventsTypeResponseCreated
+		return nil
+	case "response.custom_tool_call_input.delta":
+		customToolCallInputDeltaEvent := new(CustomToolCallInputDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &customToolCallInputDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.custom_tool_call_input.delta", "CustomToolCallInputDeltaEvent", "StreamEvents", err)
+		}
+
+		u.CustomToolCallInputDeltaEvent = customToolCallInputDeltaEvent
+		u.Type = StreamEventsTypeResponseCustomToolCallInputDelta
+		return nil
+	case "response.custom_tool_call_input.done":
+		customToolCallInputDoneEvent := new(CustomToolCallInputDoneEvent)
+		if err := utils.UnmarshalJSON(data, &customToolCallInputDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.custom_tool_call_input.done", "CustomToolCallInputDoneEvent", "StreamEvents", err)
+		}
+
+		u.CustomToolCallInputDoneEvent = customToolCallInputDoneEvent
+		u.Type = StreamEventsTypeResponseCustomToolCallInputDone
+		return nil
+	case "response.debug":
+		debugEvent := new(DebugEvent)
+		if err := utils.UnmarshalJSON(data, &debugEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.debug", "DebugEvent", "StreamEvents", err)
+		}
+
+		u.DebugEvent = debugEvent
+		u.Type = StreamEventsTypeResponseDebug
+		return nil
+	case "response.failed":
+		streamEventsResponseFailed := new(StreamEventsResponseFailed)
+		if err := utils.UnmarshalJSON(data, &streamEventsResponseFailed, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.failed", "StreamEventsResponseFailed", "StreamEvents", err)
+		}
+
+		u.StreamEventsResponseFailed = streamEventsResponseFailed
+		u.Type = StreamEventsTypeResponseFailed
+		return nil
+	case "response.function_call_arguments.delta":
+		functionCallArgsDeltaEvent := new(FunctionCallArgsDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &functionCallArgsDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.function_call_arguments.delta", "FunctionCallArgsDeltaEvent", "StreamEvents", err)
+		}
+
+		u.FunctionCallArgsDeltaEvent = functionCallArgsDeltaEvent
+		u.Type = StreamEventsTypeResponseFunctionCallArgumentsDelta
+		return nil
+	case "response.function_call_arguments.done":
+		functionCallArgsDoneEvent := new(FunctionCallArgsDoneEvent)
+		if err := utils.UnmarshalJSON(data, &functionCallArgsDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.function_call_arguments.done", "FunctionCallArgsDoneEvent", "StreamEvents", err)
+		}
+
+		u.FunctionCallArgsDoneEvent = functionCallArgsDoneEvent
+		u.Type = StreamEventsTypeResponseFunctionCallArgumentsDone
+		return nil
+	case "response.fusion_call.analysis.completed":
+		fusionCallAnalysisCompletedEvent := new(FusionCallAnalysisCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallAnalysisCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.analysis.completed", "FusionCallAnalysisCompletedEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallAnalysisCompletedEvent = fusionCallAnalysisCompletedEvent
+		u.Type = StreamEventsTypeResponseFusionCallAnalysisCompleted
+		return nil
+	case "response.fusion_call.analysis.in_progress":
+		fusionCallAnalysisInProgressEvent := new(FusionCallAnalysisInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallAnalysisInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.analysis.in_progress", "FusionCallAnalysisInProgressEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallAnalysisInProgressEvent = fusionCallAnalysisInProgressEvent
+		u.Type = StreamEventsTypeResponseFusionCallAnalysisInProgress
+		return nil
+	case "response.fusion_call.completed":
+		fusionCallCompletedEvent := new(FusionCallCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.completed", "FusionCallCompletedEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallCompletedEvent = fusionCallCompletedEvent
+		u.Type = StreamEventsTypeResponseFusionCallCompleted
+		return nil
+	case "response.fusion_call.in_progress":
+		fusionCallInProgressEvent := new(FusionCallInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.in_progress", "FusionCallInProgressEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallInProgressEvent = fusionCallInProgressEvent
+		u.Type = StreamEventsTypeResponseFusionCallInProgress
+		return nil
+	case "response.fusion_call.panel.added":
+		fusionCallPanelAddedEvent := new(FusionCallPanelAddedEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallPanelAddedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.panel.added", "FusionCallPanelAddedEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallPanelAddedEvent = fusionCallPanelAddedEvent
+		u.Type = StreamEventsTypeResponseFusionCallPanelAdded
+		return nil
+	case "response.fusion_call.panel.completed":
+		fusionCallPanelCompletedEvent := new(FusionCallPanelCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallPanelCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.panel.completed", "FusionCallPanelCompletedEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallPanelCompletedEvent = fusionCallPanelCompletedEvent
+		u.Type = StreamEventsTypeResponseFusionCallPanelCompleted
+		return nil
+	case "response.fusion_call.panel.delta":
+		fusionCallPanelDeltaEvent := new(FusionCallPanelDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallPanelDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.panel.delta", "FusionCallPanelDeltaEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallPanelDeltaEvent = fusionCallPanelDeltaEvent
+		u.Type = StreamEventsTypeResponseFusionCallPanelDelta
+		return nil
+	case "response.fusion_call.panel.failed":
+		fusionCallPanelFailedEvent := new(FusionCallPanelFailedEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallPanelFailedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.panel.failed", "FusionCallPanelFailedEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallPanelFailedEvent = fusionCallPanelFailedEvent
+		u.Type = StreamEventsTypeResponseFusionCallPanelFailed
+		return nil
+	case "response.fusion_call.panel.reasoning.delta":
+		fusionCallPanelReasoningDeltaEvent := new(FusionCallPanelReasoningDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &fusionCallPanelReasoningDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.fusion_call.panel.reasoning.delta", "FusionCallPanelReasoningDeltaEvent", "StreamEvents", err)
+		}
+
+		u.FusionCallPanelReasoningDeltaEvent = fusionCallPanelReasoningDeltaEvent
+		u.Type = StreamEventsTypeResponseFusionCallPanelReasoningDelta
+		return nil
+	case "response.image_generation_call.completed":
+		imageGenCallCompletedEvent := new(ImageGenCallCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenCallCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.image_generation_call.completed", "ImageGenCallCompletedEvent", "StreamEvents", err)
+		}
+
+		u.ImageGenCallCompletedEvent = imageGenCallCompletedEvent
+		u.Type = StreamEventsTypeResponseImageGenerationCallCompleted
+		return nil
+	case "response.image_generation_call.generating":
+		imageGenCallGeneratingEvent := new(ImageGenCallGeneratingEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenCallGeneratingEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.image_generation_call.generating", "ImageGenCallGeneratingEvent", "StreamEvents", err)
+		}
+
+		u.ImageGenCallGeneratingEvent = imageGenCallGeneratingEvent
+		u.Type = StreamEventsTypeResponseImageGenerationCallGenerating
+		return nil
+	case "response.image_generation_call.in_progress":
+		imageGenCallInProgressEvent := new(ImageGenCallInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenCallInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.image_generation_call.in_progress", "ImageGenCallInProgressEvent", "StreamEvents", err)
+		}
+
+		u.ImageGenCallInProgressEvent = imageGenCallInProgressEvent
+		u.Type = StreamEventsTypeResponseImageGenerationCallInProgress
+		return nil
+	case "response.image_generation_call.partial_image":
+		imageGenCallPartialImageEvent := new(ImageGenCallPartialImageEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenCallPartialImageEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.image_generation_call.partial_image", "ImageGenCallPartialImageEvent", "StreamEvents", err)
+		}
+
+		u.ImageGenCallPartialImageEvent = imageGenCallPartialImageEvent
+		u.Type = StreamEventsTypeResponseImageGenerationCallPartialImage
+		return nil
+	case "response.in_progress":
+		openResponsesInProgressEvent := new(OpenResponsesInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &openResponsesInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.in_progress", "OpenResponsesInProgressEvent", "StreamEvents", err)
+		}
+
+		u.OpenResponsesInProgressEvent = openResponsesInProgressEvent
+		u.Type = StreamEventsTypeResponseInProgress
+		return nil
+	case "response.incomplete":
+		streamEventsResponseIncomplete := new(StreamEventsResponseIncomplete)
+		if err := utils.UnmarshalJSON(data, &streamEventsResponseIncomplete, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.incomplete", "StreamEventsResponseIncomplete", "StreamEvents", err)
+		}
+
+		u.StreamEventsResponseIncomplete = streamEventsResponseIncomplete
+		u.Type = StreamEventsTypeResponseIncomplete
+		return nil
+	case "response.mcp_call_arguments.delta":
+		mcpCallArgumentsDeltaEvent := new(McpCallArgumentsDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &mcpCallArgumentsDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_call_arguments.delta", "McpCallArgumentsDeltaEvent", "StreamEvents", err)
+		}
+
+		u.McpCallArgumentsDeltaEvent = mcpCallArgumentsDeltaEvent
+		u.Type = StreamEventsTypeResponseMcpCallArgumentsDelta
+		return nil
+	case "response.mcp_call_arguments.done":
+		mcpCallArgumentsDoneEvent := new(McpCallArgumentsDoneEvent)
+		if err := utils.UnmarshalJSON(data, &mcpCallArgumentsDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_call_arguments.done", "McpCallArgumentsDoneEvent", "StreamEvents", err)
+		}
+
+		u.McpCallArgumentsDoneEvent = mcpCallArgumentsDoneEvent
+		u.Type = StreamEventsTypeResponseMcpCallArgumentsDone
+		return nil
+	case "response.mcp_call.completed":
+		mcpCallCompletedEvent := new(McpCallCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &mcpCallCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_call.completed", "McpCallCompletedEvent", "StreamEvents", err)
+		}
+
+		u.McpCallCompletedEvent = mcpCallCompletedEvent
+		u.Type = StreamEventsTypeResponseMcpCallCompleted
+		return nil
+	case "response.mcp_call.failed":
+		mcpCallFailedEvent := new(McpCallFailedEvent)
+		if err := utils.UnmarshalJSON(data, &mcpCallFailedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_call.failed", "McpCallFailedEvent", "StreamEvents", err)
+		}
+
+		u.McpCallFailedEvent = mcpCallFailedEvent
+		u.Type = StreamEventsTypeResponseMcpCallFailed
+		return nil
+	case "response.mcp_call.in_progress":
+		mcpCallInProgressEvent := new(McpCallInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &mcpCallInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_call.in_progress", "McpCallInProgressEvent", "StreamEvents", err)
+		}
+
+		u.McpCallInProgressEvent = mcpCallInProgressEvent
+		u.Type = StreamEventsTypeResponseMcpCallInProgress
+		return nil
+	case "response.mcp_list_tools.completed":
+		mcpListToolsCompletedEvent := new(McpListToolsCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &mcpListToolsCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_list_tools.completed", "McpListToolsCompletedEvent", "StreamEvents", err)
+		}
+
+		u.McpListToolsCompletedEvent = mcpListToolsCompletedEvent
+		u.Type = StreamEventsTypeResponseMcpListToolsCompleted
+		return nil
+	case "response.mcp_list_tools.failed":
+		mcpListToolsFailedEvent := new(McpListToolsFailedEvent)
+		if err := utils.UnmarshalJSON(data, &mcpListToolsFailedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_list_tools.failed", "McpListToolsFailedEvent", "StreamEvents", err)
+		}
+
+		u.McpListToolsFailedEvent = mcpListToolsFailedEvent
+		u.Type = StreamEventsTypeResponseMcpListToolsFailed
+		return nil
+	case "response.mcp_list_tools.in_progress":
+		mcpListToolsInProgressEvent := new(McpListToolsInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &mcpListToolsInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.mcp_list_tools.in_progress", "McpListToolsInProgressEvent", "StreamEvents", err)
+		}
+
+		u.McpListToolsInProgressEvent = mcpListToolsInProgressEvent
+		u.Type = StreamEventsTypeResponseMcpListToolsInProgress
+		return nil
+	case "response.output_item.added":
+		streamEventsResponseOutputItemAdded := new(StreamEventsResponseOutputItemAdded)
+		if err := utils.UnmarshalJSON(data, &streamEventsResponseOutputItemAdded, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.output_item.added", "StreamEventsResponseOutputItemAdded", "StreamEvents", err)
+		}
+
+		u.StreamEventsResponseOutputItemAdded = streamEventsResponseOutputItemAdded
+		u.Type = StreamEventsTypeResponseOutputItemAdded
+		return nil
+	case "response.output_item.done":
+		streamEventsResponseOutputItemDone := new(StreamEventsResponseOutputItemDone)
+		if err := utils.UnmarshalJSON(data, &streamEventsResponseOutputItemDone, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.output_item.done", "StreamEventsResponseOutputItemDone", "StreamEvents", err)
+		}
+
+		u.StreamEventsResponseOutputItemDone = streamEventsResponseOutputItemDone
+		u.Type = StreamEventsTypeResponseOutputItemDone
+		return nil
+	case "response.output_text.annotation.added":
+		annotationAddedEvent := new(AnnotationAddedEvent)
+		if err := utils.UnmarshalJSON(data, &annotationAddedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.output_text.annotation.added", "AnnotationAddedEvent", "StreamEvents", err)
+		}
+
+		u.AnnotationAddedEvent = annotationAddedEvent
+		u.Type = StreamEventsTypeResponseOutputTextAnnotationAdded
+		return nil
+	case "response.output_text.delta":
+		textDeltaEvent := new(TextDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &textDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.output_text.delta", "TextDeltaEvent", "StreamEvents", err)
+		}
+
+		u.TextDeltaEvent = textDeltaEvent
+		u.Type = StreamEventsTypeResponseOutputTextDelta
+		return nil
+	case "response.output_text.done":
+		textDoneEvent := new(TextDoneEvent)
+		if err := utils.UnmarshalJSON(data, &textDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.output_text.done", "TextDoneEvent", "StreamEvents", err)
+		}
+
+		u.TextDoneEvent = textDoneEvent
+		u.Type = StreamEventsTypeResponseOutputTextDone
+		return nil
+	case "response.reasoning_summary_part.added":
+		reasoningSummaryPartAddedEvent := new(ReasoningSummaryPartAddedEvent)
+		if err := utils.UnmarshalJSON(data, &reasoningSummaryPartAddedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.reasoning_summary_part.added", "ReasoningSummaryPartAddedEvent", "StreamEvents", err)
+		}
+
+		u.ReasoningSummaryPartAddedEvent = reasoningSummaryPartAddedEvent
+		u.Type = StreamEventsTypeResponseReasoningSummaryPartAdded
+		return nil
+	case "response.reasoning_summary_part.done":
+		reasoningSummaryPartDoneEvent := new(ReasoningSummaryPartDoneEvent)
+		if err := utils.UnmarshalJSON(data, &reasoningSummaryPartDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.reasoning_summary_part.done", "ReasoningSummaryPartDoneEvent", "StreamEvents", err)
+		}
+
+		u.ReasoningSummaryPartDoneEvent = reasoningSummaryPartDoneEvent
+		u.Type = StreamEventsTypeResponseReasoningSummaryPartDone
+		return nil
+	case "response.reasoning_summary_text.delta":
+		reasoningSummaryTextDeltaEvent := new(ReasoningSummaryTextDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &reasoningSummaryTextDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.reasoning_summary_text.delta", "ReasoningSummaryTextDeltaEvent", "StreamEvents", err)
+		}
+
+		u.ReasoningSummaryTextDeltaEvent = reasoningSummaryTextDeltaEvent
+		u.Type = StreamEventsTypeResponseReasoningSummaryTextDelta
+		return nil
+	case "response.reasoning_summary_text.done":
+		reasoningSummaryTextDoneEvent := new(ReasoningSummaryTextDoneEvent)
+		if err := utils.UnmarshalJSON(data, &reasoningSummaryTextDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.reasoning_summary_text.done", "ReasoningSummaryTextDoneEvent", "StreamEvents", err)
+		}
+
+		u.ReasoningSummaryTextDoneEvent = reasoningSummaryTextDoneEvent
+		u.Type = StreamEventsTypeResponseReasoningSummaryTextDone
+		return nil
+	case "response.reasoning_text.delta":
+		reasoningDeltaEvent := new(ReasoningDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &reasoningDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.reasoning_text.delta", "ReasoningDeltaEvent", "StreamEvents", err)
+		}
+
+		u.ReasoningDeltaEvent = reasoningDeltaEvent
+		u.Type = StreamEventsTypeResponseReasoningTextDelta
+		return nil
+	case "response.reasoning_text.done":
+		reasoningDoneEvent := new(ReasoningDoneEvent)
+		if err := utils.UnmarshalJSON(data, &reasoningDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.reasoning_text.done", "ReasoningDoneEvent", "StreamEvents", err)
+		}
+
+		u.ReasoningDoneEvent = reasoningDoneEvent
+		u.Type = StreamEventsTypeResponseReasoningTextDone
+		return nil
+	case "response.refusal.delta":
+		refusalDeltaEvent := new(RefusalDeltaEvent)
+		if err := utils.UnmarshalJSON(data, &refusalDeltaEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.refusal.delta", "RefusalDeltaEvent", "StreamEvents", err)
+		}
+
+		u.RefusalDeltaEvent = refusalDeltaEvent
+		u.Type = StreamEventsTypeResponseRefusalDelta
+		return nil
+	case "response.refusal.done":
+		refusalDoneEvent := new(RefusalDoneEvent)
+		if err := utils.UnmarshalJSON(data, &refusalDoneEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.refusal.done", "RefusalDoneEvent", "StreamEvents", err)
+		}
+
+		u.RefusalDoneEvent = refusalDoneEvent
+		u.Type = StreamEventsTypeResponseRefusalDone
+		return nil
+	case "response.web_search_call.completed":
+		webSearchCallCompletedEvent := new(WebSearchCallCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &webSearchCallCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.web_search_call.completed", "WebSearchCallCompletedEvent", "StreamEvents", err)
+		}
+
+		u.WebSearchCallCompletedEvent = webSearchCallCompletedEvent
+		u.Type = StreamEventsTypeResponseWebSearchCallCompleted
+		return nil
+	case "response.web_search_call.in_progress":
+		webSearchCallInProgressEvent := new(WebSearchCallInProgressEvent)
+		if err := utils.UnmarshalJSON(data, &webSearchCallInProgressEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.web_search_call.in_progress", "WebSearchCallInProgressEvent", "StreamEvents", err)
+		}
+
+		u.WebSearchCallInProgressEvent = webSearchCallInProgressEvent
+		u.Type = StreamEventsTypeResponseWebSearchCallInProgress
+		return nil
+	case "response.web_search_call.searching":
+		webSearchCallSearchingEvent := new(WebSearchCallSearchingEvent)
+		if err := utils.UnmarshalJSON(data, &webSearchCallSearchingEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == response.web_search_call.searching", "WebSearchCallSearchingEvent", "StreamEvents", err)
+		}
+
+		u.WebSearchCallSearchingEvent = webSearchCallSearchingEvent
+		u.Type = StreamEventsTypeResponseWebSearchCallSearching
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = StreamEventsTypeUnknown
+		return nil
+	}
+
+}
+
+func (u StreamEvents) MarshalJSON() ([]byte, error) {
+	if u.OpenResponsesCreatedEvent != nil {
+		return utils.MarshalJSON(u.OpenResponsesCreatedEvent, "", true)
+	}
+
+	if u.OpenResponsesInProgressEvent != nil {
+		return utils.MarshalJSON(u.OpenResponsesInProgressEvent, "", true)
+	}
+
+	if u.StreamEventsResponseCompleted != nil {
+		return utils.MarshalJSON(u.StreamEventsResponseCompleted, "", true)
+	}
+
+	if u.StreamEventsResponseIncomplete != nil {
+		return utils.MarshalJSON(u.StreamEventsResponseIncomplete, "", true)
+	}
+
+	if u.StreamEventsResponseFailed != nil {
+		return utils.MarshalJSON(u.StreamEventsResponseFailed, "", true)
+	}
+
+	if u.ErrorEvent != nil {
+		return utils.MarshalJSON(u.ErrorEvent, "", true)
+	}
+
+	if u.StreamEventsResponseOutputItemAdded != nil {
+		return utils.MarshalJSON(u.StreamEventsResponseOutputItemAdded, "", true)
+	}
+
+	if u.StreamEventsResponseOutputItemDone != nil {
+		return utils.MarshalJSON(u.StreamEventsResponseOutputItemDone, "", true)
+	}
+
+	if u.ContentPartAddedEvent != nil {
+		return utils.MarshalJSON(u.ContentPartAddedEvent, "", true)
+	}
+
+	if u.ContentPartDoneEvent != nil {
+		return utils.MarshalJSON(u.ContentPartDoneEvent, "", true)
+	}
+
+	if u.TextDeltaEvent != nil {
+		return utils.MarshalJSON(u.TextDeltaEvent, "", true)
+	}
+
+	if u.TextDoneEvent != nil {
+		return utils.MarshalJSON(u.TextDoneEvent, "", true)
+	}
+
+	if u.RefusalDeltaEvent != nil {
+		return utils.MarshalJSON(u.RefusalDeltaEvent, "", true)
+	}
+
+	if u.RefusalDoneEvent != nil {
+		return utils.MarshalJSON(u.RefusalDoneEvent, "", true)
+	}
+
+	if u.AnnotationAddedEvent != nil {
+		return utils.MarshalJSON(u.AnnotationAddedEvent, "", true)
+	}
+
+	if u.FunctionCallArgsDeltaEvent != nil {
+		return utils.MarshalJSON(u.FunctionCallArgsDeltaEvent, "", true)
+	}
+
+	if u.FunctionCallArgsDoneEvent != nil {
+		return utils.MarshalJSON(u.FunctionCallArgsDoneEvent, "", true)
+	}
+
+	if u.ReasoningDeltaEvent != nil {
+		return utils.MarshalJSON(u.ReasoningDeltaEvent, "", true)
+	}
+
+	if u.ReasoningDoneEvent != nil {
+		return utils.MarshalJSON(u.ReasoningDoneEvent, "", true)
+	}
+
+	if u.ReasoningSummaryPartAddedEvent != nil {
+		return utils.MarshalJSON(u.ReasoningSummaryPartAddedEvent, "", true)
+	}
+
+	if u.ReasoningSummaryPartDoneEvent != nil {
+		return utils.MarshalJSON(u.ReasoningSummaryPartDoneEvent, "", true)
+	}
+
+	if u.ReasoningSummaryTextDeltaEvent != nil {
+		return utils.MarshalJSON(u.ReasoningSummaryTextDeltaEvent, "", true)
+	}
+
+	if u.ReasoningSummaryTextDoneEvent != nil {
+		return utils.MarshalJSON(u.ReasoningSummaryTextDoneEvent, "", true)
+	}
+
+	if u.ImageGenCallInProgressEvent != nil {
+		return utils.MarshalJSON(u.ImageGenCallInProgressEvent, "", true)
+	}
+
+	if u.ImageGenCallGeneratingEvent != nil {
+		return utils.MarshalJSON(u.ImageGenCallGeneratingEvent, "", true)
+	}
+
+	if u.ImageGenCallPartialImageEvent != nil {
+		return utils.MarshalJSON(u.ImageGenCallPartialImageEvent, "", true)
+	}
+
+	if u.ImageGenCallCompletedEvent != nil {
+		return utils.MarshalJSON(u.ImageGenCallCompletedEvent, "", true)
+	}
+
+	if u.CodeInterpreterCallInProgressEvent != nil {
+		return utils.MarshalJSON(u.CodeInterpreterCallInProgressEvent, "", true)
+	}
+
+	if u.CodeInterpreterCallInterpretingEvent != nil {
+		return utils.MarshalJSON(u.CodeInterpreterCallInterpretingEvent, "", true)
+	}
+
+	if u.CodeInterpreterCallCompletedEvent != nil {
+		return utils.MarshalJSON(u.CodeInterpreterCallCompletedEvent, "", true)
+	}
+
+	if u.CodeInterpreterCallCodeDeltaEvent != nil {
+		return utils.MarshalJSON(u.CodeInterpreterCallCodeDeltaEvent, "", true)
+	}
+
+	if u.CodeInterpreterCallCodeDoneEvent != nil {
+		return utils.MarshalJSON(u.CodeInterpreterCallCodeDoneEvent, "", true)
+	}
+
+	if u.WebSearchCallInProgressEvent != nil {
+		return utils.MarshalJSON(u.WebSearchCallInProgressEvent, "", true)
+	}
+
+	if u.WebSearchCallSearchingEvent != nil {
+		return utils.MarshalJSON(u.WebSearchCallSearchingEvent, "", true)
+	}
+
+	if u.WebSearchCallCompletedEvent != nil {
+		return utils.MarshalJSON(u.WebSearchCallCompletedEvent, "", true)
+	}
+
+	if u.CustomToolCallInputDeltaEvent != nil {
+		return utils.MarshalJSON(u.CustomToolCallInputDeltaEvent, "", true)
+	}
+
+	if u.CustomToolCallInputDoneEvent != nil {
+		return utils.MarshalJSON(u.CustomToolCallInputDoneEvent, "", true)
+	}
+
+	if u.ApplyPatchCallOperationDiffDeltaEvent != nil {
+		return utils.MarshalJSON(u.ApplyPatchCallOperationDiffDeltaEvent, "", true)
+	}
+
+	if u.ApplyPatchCallOperationDiffDoneEvent != nil {
+		return utils.MarshalJSON(u.ApplyPatchCallOperationDiffDoneEvent, "", true)
+	}
+
+	if u.FusionCallInProgressEvent != nil {
+		return utils.MarshalJSON(u.FusionCallInProgressEvent, "", true)
+	}
+
+	if u.FusionCallPanelAddedEvent != nil {
+		return utils.MarshalJSON(u.FusionCallPanelAddedEvent, "", true)
+	}
+
+	if u.FusionCallPanelDeltaEvent != nil {
+		return utils.MarshalJSON(u.FusionCallPanelDeltaEvent, "", true)
+	}
+
+	if u.FusionCallPanelReasoningDeltaEvent != nil {
+		return utils.MarshalJSON(u.FusionCallPanelReasoningDeltaEvent, "", true)
+	}
+
+	if u.FusionCallPanelCompletedEvent != nil {
+		return utils.MarshalJSON(u.FusionCallPanelCompletedEvent, "", true)
+	}
+
+	if u.FusionCallPanelFailedEvent != nil {
+		return utils.MarshalJSON(u.FusionCallPanelFailedEvent, "", true)
+	}
+
+	if u.FusionCallAnalysisInProgressEvent != nil {
+		return utils.MarshalJSON(u.FusionCallAnalysisInProgressEvent, "", true)
+	}
+
+	if u.FusionCallAnalysisCompletedEvent != nil {
+		return utils.MarshalJSON(u.FusionCallAnalysisCompletedEvent, "", true)
+	}
+
+	if u.FusionCallCompletedEvent != nil {
+		return utils.MarshalJSON(u.FusionCallCompletedEvent, "", true)
+	}
+
+	if u.McpListToolsInProgressEvent != nil {
+		return utils.MarshalJSON(u.McpListToolsInProgressEvent, "", true)
+	}
+
+	if u.McpListToolsCompletedEvent != nil {
+		return utils.MarshalJSON(u.McpListToolsCompletedEvent, "", true)
+	}
+
+	if u.McpListToolsFailedEvent != nil {
+		return utils.MarshalJSON(u.McpListToolsFailedEvent, "", true)
+	}
+
+	if u.McpCallInProgressEvent != nil {
+		return utils.MarshalJSON(u.McpCallInProgressEvent, "", true)
+	}
+
+	if u.McpCallArgumentsDeltaEvent != nil {
+		return utils.MarshalJSON(u.McpCallArgumentsDeltaEvent, "", true)
+	}
+
+	if u.McpCallArgumentsDoneEvent != nil {
+		return utils.MarshalJSON(u.McpCallArgumentsDoneEvent, "", true)
+	}
+
+	if u.McpCallCompletedEvent != nil {
+		return utils.MarshalJSON(u.McpCallCompletedEvent, "", true)
+	}
+
+	if u.McpCallFailedEvent != nil {
+		return utils.MarshalJSON(u.McpCallFailedEvent, "", true)
+	}
+
+	if u.DebugEvent != nil {
+		return utils.MarshalJSON(u.DebugEvent, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "StreamEvents")
+}

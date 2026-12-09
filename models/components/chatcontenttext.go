@@ -1,0 +1,81 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type ChatContentTextType string
+
+const (
+	ChatContentTextTypeText ChatContentTextType = "text"
+)
+
+func (e ChatContentTextType) ToPointer() *ChatContentTextType {
+	return &e
+}
+func (e *ChatContentTextType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "text":
+		*e = ChatContentTextType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ChatContentTextType", v)
+	}
+}
+
+// ChatContentText - Text content part
+type ChatContentText struct {
+	// Anthropic-style cache breakpoint for the content part. Interchangeable with the OpenAI-style `prompt_cache_breakpoint` marker: Melara converts between the two based on the provider serving the request.
+	CacheControl *ChatContentCacheControl `json:"cache_control,omitzero"`
+	// Marks an explicit prompt-cache boundary on this content block (OpenAI-style). Everything through the block carrying this marker is part of the candidate cached prefix. Supported natively by OpenAI GPT-5.6 and newer; on providers that use Anthropic-style `cache_control`, Melara converts the marker to that format automatically. `ttl` ("30m" or "12h") overrides the request-level `prompt_cache_options.ttl` for this boundary; 12h writes bill at the higher cache-write rate.
+	PromptCacheBreakpoint optionalnullable.OptionalNullable[PromptCacheBreakpoint] `json:"prompt_cache_breakpoint,omitzero"`
+	Text                  string                                                   `json:"text"`
+	Type                  ChatContentTextType                                      `json:"type"`
+}
+
+func (c ChatContentText) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatContentText) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatContentText) GetCacheControl() *ChatContentCacheControl {
+	if c == nil {
+		return nil
+	}
+	return c.CacheControl
+}
+
+func (c *ChatContentText) GetPromptCacheBreakpoint() optionalnullable.OptionalNullable[PromptCacheBreakpoint] {
+	if c == nil {
+		return nil
+	}
+	return c.PromptCacheBreakpoint
+}
+
+func (c *ChatContentText) GetText() string {
+	if c == nil {
+		return ""
+	}
+	return c.Text
+}
+
+func (c *ChatContentText) GetType() ChatContentTextType {
+	if c == nil {
+		return ChatContentTextType("")
+	}
+	return c.Type
+}

@@ -1,0 +1,122 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type AlignmentPluginID string
+
+const (
+	AlignmentPluginIDAlignment AlignmentPluginID = "alignment"
+)
+
+func (e AlignmentPluginID) ToPointer() *AlignmentPluginID {
+	return &e
+}
+func (e *AlignmentPluginID) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "alignment":
+		*e = AlignmentPluginID(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "AlignmentPluginID", v)
+	}
+}
+
+// AlignmentPluginMode - `enforce`: a turn that breaks a rule is withheld, retried, and finally returned as an error. `audit`: every turn is evaluated and returned. Default `audit`.
+type AlignmentPluginMode string
+
+const (
+	AlignmentPluginModeEnforce AlignmentPluginMode = "enforce"
+	AlignmentPluginModeAudit   AlignmentPluginMode = "audit"
+)
+
+func (e AlignmentPluginMode) ToPointer() *AlignmentPluginMode {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *AlignmentPluginMode) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "enforce", "audit":
+			return true
+		}
+	}
+	return false
+}
+
+// AlignmentPlugin - Beta. States the listed rules to the model and evaluates every turn against them; the configuration, metadata, and error shapes may change.
+type AlignmentPlugin struct {
+	ID AlignmentPluginID `json:"id"`
+	// Whether the rules are stated to the model in a system message on every provider call. Default true.
+	Instruct *bool `json:"instruct,omitzero"`
+	// Provider calls made again after a blocked turn, in enforce mode. Default 1.
+	MaxRetries *int64 `json:"max_retries,omitzero"`
+	// `enforce`: a turn that breaks a rule is withheld, retried, and finally returned as an error. `audit`: every turn is evaluated and returned. Default `audit`.
+	Mode *AlignmentPluginMode `json:"mode,omitzero"`
+	// Rules the reply must follow. Each rule is evaluated on its own.
+	Rules []AlignmentRule `json:"rules"`
+	// Probability at or above which a rule is broken, from 0.01 to 1. Default 0.7.
+	Threshold *float64 `json:"threshold,omitzero"`
+}
+
+func (a AlignmentPlugin) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(a, "", false)
+}
+
+func (a *AlignmentPlugin) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &a, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *AlignmentPlugin) GetID() AlignmentPluginID {
+	if a == nil {
+		return AlignmentPluginID("")
+	}
+	return a.ID
+}
+
+func (a *AlignmentPlugin) GetInstruct() *bool {
+	if a == nil {
+		return nil
+	}
+	return a.Instruct
+}
+
+func (a *AlignmentPlugin) GetMaxRetries() *int64 {
+	if a == nil {
+		return nil
+	}
+	return a.MaxRetries
+}
+
+func (a *AlignmentPlugin) GetMode() *AlignmentPluginMode {
+	if a == nil {
+		return nil
+	}
+	return a.Mode
+}
+
+func (a *AlignmentPlugin) GetRules() []AlignmentRule {
+	if a == nil {
+		return []AlignmentRule{}
+	}
+	return a.Rules
+}
+
+func (a *AlignmentPlugin) GetThreshold() *float64 {
+	if a == nil {
+		return nil
+	}
+	return a.Threshold
+}

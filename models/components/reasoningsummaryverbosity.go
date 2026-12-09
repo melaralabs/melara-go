@@ -1,0 +1,24 @@
+package components
+
+type ReasoningSummaryVerbosity string
+
+const (
+	ReasoningSummaryVerbosityAuto     ReasoningSummaryVerbosity = "auto"
+	ReasoningSummaryVerbosityConcise  ReasoningSummaryVerbosity = "concise"
+	ReasoningSummaryVerbosityDetailed ReasoningSummaryVerbosity = "detailed"
+)
+
+func (e ReasoningSummaryVerbosity) ToPointer() *ReasoningSummaryVerbosity {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ReasoningSummaryVerbosity) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "concise", "detailed":
+			return true
+		}
+	}
+	return false
+}

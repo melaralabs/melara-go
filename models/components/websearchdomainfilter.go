@@ -1,0 +1,44 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type WebSearchDomainFilter struct {
+	AllowedDomains  optionalnullable.OptionalNullable[[]string] `json:"allowed_domains,omitzero"`
+	BlockedDomains  optionalnullable.OptionalNullable[[]string] `json:"blocked_domains,omitzero"`
+	ExcludedDomains optionalnullable.OptionalNullable[[]string] `json:"excluded_domains,omitzero"`
+}
+
+func (w WebSearchDomainFilter) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(w, "", false)
+}
+
+func (w *WebSearchDomainFilter) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &w, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (w *WebSearchDomainFilter) GetAllowedDomains() optionalnullable.OptionalNullable[[]string] {
+	if w == nil {
+		return nil
+	}
+	return w.AllowedDomains
+}
+
+func (w *WebSearchDomainFilter) GetBlockedDomains() optionalnullable.OptionalNullable[[]string] {
+	if w == nil {
+		return nil
+	}
+	return w.BlockedDomains
+}
+
+func (w *WebSearchDomainFilter) GetExcludedDomains() optionalnullable.OptionalNullable[[]string] {
+	if w == nil {
+		return nil
+	}
+	return w.ExcludedDomains
+}

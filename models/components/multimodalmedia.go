@@ -1,0 +1,35 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type MultimodalMedia struct {
+	Data   string  `json:"data"`
+	Format *string `json:"format,omitzero"`
+}
+
+func (m MultimodalMedia) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *MultimodalMedia) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *MultimodalMedia) GetData() string {
+	if m == nil {
+		return ""
+	}
+	return m.Data
+}
+
+func (m *MultimodalMedia) GetFormat() *string {
+	if m == nil {
+		return nil
+	}
+	return m.Format
+}

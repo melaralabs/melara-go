@@ -1,0 +1,1226 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type Modality string
+
+const (
+	ModalityText  Modality = "text"
+	ModalityImage Modality = "image"
+	ModalityAudio Modality = "audio"
+)
+
+func (e Modality) ToPointer() *Modality {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *Modality) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "text", "image", "audio":
+			return true
+		}
+	}
+	return false
+}
+
+type ChatRequestPluginType string
+
+const (
+	ChatRequestPluginTypeAlignment          ChatRequestPluginType = "alignment"
+	ChatRequestPluginTypeArmor              ChatRequestPluginType = "armor"
+	ChatRequestPluginTypeAutoBetaRouter     ChatRequestPluginType = "auto-beta-router"
+	ChatRequestPluginTypeAutoRouter         ChatRequestPluginType = "auto-router"
+	ChatRequestPluginTypeContextCompression ChatRequestPluginType = "context-compression"
+	ChatRequestPluginTypeFileParser         ChatRequestPluginType = "file-parser"
+	ChatRequestPluginTypeFusion             ChatRequestPluginType = "fusion"
+	ChatRequestPluginTypeJevRouter          ChatRequestPluginType = "jev-router"
+	ChatRequestPluginTypeModeration         ChatRequestPluginType = "moderation"
+	ChatRequestPluginTypeParetoRouter       ChatRequestPluginType = "pareto-router"
+	ChatRequestPluginTypeResponseHealing    ChatRequestPluginType = "response-healing"
+	ChatRequestPluginTypeSwitchyardRouter   ChatRequestPluginType = "switchyard-router"
+	ChatRequestPluginTypeWeb                ChatRequestPluginType = "web"
+	ChatRequestPluginTypeWebFetch           ChatRequestPluginType = "web-fetch"
+)
+
+type ChatRequestPlugin struct {
+	AutoRouterPlugin         *AutoRouterPlugin         `queryParam:"inline" union:"member"`
+	AutoBetaRouterPlugin     *AutoBetaRouterPlugin     `queryParam:"inline" union:"member"`
+	ModerationPlugin         *ModerationPlugin         `queryParam:"inline" union:"member"`
+	WebSearchPlugin          *WebSearchPlugin          `queryParam:"inline" union:"member"`
+	WebFetchPlugin           *WebFetchPlugin           `queryParam:"inline" union:"member"`
+	FileParserPlugin         *FileParserPlugin         `queryParam:"inline" union:"member"`
+	ResponseHealingPlugin    *ResponseHealingPlugin    `queryParam:"inline" union:"member"`
+	ContextCompressionPlugin *ContextCompressionPlugin `queryParam:"inline" union:"member"`
+	ParetoRouterPlugin       *ParetoRouterPlugin       `queryParam:"inline" union:"member"`
+	FusionPlugin             *FusionPlugin             `queryParam:"inline" union:"member"`
+	SwitchyardRouterPlugin   *SwitchyardRouterPlugin   `queryParam:"inline" union:"member"`
+	JevRouterPlugin          *JevRouterPlugin          `queryParam:"inline" union:"member"`
+	AlignmentPlugin          *AlignmentPlugin          `queryParam:"inline" union:"member"`
+
+	Type ChatRequestPluginType
+}
+
+func CreateChatRequestPluginAlignment(alignment AlignmentPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeAlignment
+
+	typStr := AlignmentPluginID(typ)
+	alignment.ID = typStr
+
+	return ChatRequestPlugin{
+		AlignmentPlugin: &alignment,
+		Type:            typ,
+	}
+}
+
+func CreateChatRequestPluginAutoBetaRouter(autoBetaRouter AutoBetaRouterPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeAutoBetaRouter
+
+	typStr := AutoBetaRouterPluginID(typ)
+	autoBetaRouter.ID = typStr
+
+	return ChatRequestPlugin{
+		AutoBetaRouterPlugin: &autoBetaRouter,
+		Type:                 typ,
+	}
+}
+
+func CreateChatRequestPluginAutoRouter(autoRouter AutoRouterPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeAutoRouter
+
+	typStr := AutoRouterPluginID(typ)
+	autoRouter.ID = typStr
+
+	return ChatRequestPlugin{
+		AutoRouterPlugin: &autoRouter,
+		Type:             typ,
+	}
+}
+
+func CreateChatRequestPluginContextCompression(contextCompression ContextCompressionPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeContextCompression
+
+	typStr := ContextCompressionPluginID(typ)
+	contextCompression.ID = typStr
+
+	return ChatRequestPlugin{
+		ContextCompressionPlugin: &contextCompression,
+		Type:                     typ,
+	}
+}
+
+func CreateChatRequestPluginFileParser(fileParser FileParserPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeFileParser
+
+	typStr := FileParserPluginID(typ)
+	fileParser.ID = typStr
+
+	return ChatRequestPlugin{
+		FileParserPlugin: &fileParser,
+		Type:             typ,
+	}
+}
+
+func CreateChatRequestPluginFusion(fusion FusionPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeFusion
+
+	typStr := FusionPluginID(typ)
+	fusion.ID = typStr
+
+	return ChatRequestPlugin{
+		FusionPlugin: &fusion,
+		Type:         typ,
+	}
+}
+
+func CreateChatRequestPluginJevRouter(jevRouter JevRouterPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeJevRouter
+
+	typStr := JevRouterPluginID(typ)
+	jevRouter.ID = typStr
+
+	return ChatRequestPlugin{
+		JevRouterPlugin: &jevRouter,
+		Type:            typ,
+	}
+}
+
+func CreateChatRequestPluginModeration(moderation ModerationPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeModeration
+
+	typStr := ModerationPluginID(typ)
+	moderation.ID = typStr
+
+	return ChatRequestPlugin{
+		ModerationPlugin: &moderation,
+		Type:             typ,
+	}
+}
+
+func CreateChatRequestPluginParetoRouter(paretoRouter ParetoRouterPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeParetoRouter
+
+	typStr := ParetoRouterPluginID(typ)
+	paretoRouter.ID = typStr
+
+	return ChatRequestPlugin{
+		ParetoRouterPlugin: &paretoRouter,
+		Type:               typ,
+	}
+}
+
+func CreateChatRequestPluginResponseHealing(responseHealing ResponseHealingPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeResponseHealing
+
+	typStr := ResponseHealingPluginID(typ)
+	responseHealing.ID = typStr
+
+	return ChatRequestPlugin{
+		ResponseHealingPlugin: &responseHealing,
+		Type:                  typ,
+	}
+}
+
+func CreateChatRequestPluginSwitchyardRouter(switchyardRouter SwitchyardRouterPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeSwitchyardRouter
+
+	typStr := SwitchyardRouterPluginID(typ)
+	switchyardRouter.ID = typStr
+
+	return ChatRequestPlugin{
+		SwitchyardRouterPlugin: &switchyardRouter,
+		Type:                   typ,
+	}
+}
+
+func CreateChatRequestPluginWeb(web WebSearchPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeWeb
+
+	typStr := WebSearchPluginID(typ)
+	web.ID = typStr
+
+	return ChatRequestPlugin{
+		WebSearchPlugin: &web,
+		Type:            typ,
+	}
+}
+
+func CreateChatRequestPluginWebFetch(webFetch WebFetchPlugin) ChatRequestPlugin {
+	typ := ChatRequestPluginTypeWebFetch
+
+	typStr := WebFetchPluginID(typ)
+	webFetch.ID = typStr
+
+	return ChatRequestPlugin{
+		WebFetchPlugin: &webFetch,
+		Type:           typ,
+	}
+}
+
+func (u *ChatRequestPlugin) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ChatRequestPlugin{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		ID string `json:"id"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+	}
+
+	switch dis.ID {
+	case "alignment":
+		alignmentPlugin := new(AlignmentPlugin)
+		if err := utils.UnmarshalJSON(data, &alignmentPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == alignment", "AlignmentPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.AlignmentPlugin = alignmentPlugin
+		u.Type = ChatRequestPluginTypeAlignment
+		return nil
+	case "auto-beta-router":
+		autoBetaRouterPlugin := new(AutoBetaRouterPlugin)
+		if err := utils.UnmarshalJSON(data, &autoBetaRouterPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == auto-beta-router", "AutoBetaRouterPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.AutoBetaRouterPlugin = autoBetaRouterPlugin
+		u.Type = ChatRequestPluginTypeAutoBetaRouter
+		return nil
+	case "auto-router":
+		autoRouterPlugin := new(AutoRouterPlugin)
+		if err := utils.UnmarshalJSON(data, &autoRouterPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == auto-router", "AutoRouterPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.AutoRouterPlugin = autoRouterPlugin
+		u.Type = ChatRequestPluginTypeAutoRouter
+		return nil
+	case "context-compression":
+		contextCompressionPlugin := new(ContextCompressionPlugin)
+		if err := utils.UnmarshalJSON(data, &contextCompressionPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == context-compression", "ContextCompressionPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.ContextCompressionPlugin = contextCompressionPlugin
+		u.Type = ChatRequestPluginTypeContextCompression
+		return nil
+	case "file-parser":
+		fileParserPlugin := new(FileParserPlugin)
+		if err := utils.UnmarshalJSON(data, &fileParserPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == file-parser", "FileParserPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.FileParserPlugin = fileParserPlugin
+		u.Type = ChatRequestPluginTypeFileParser
+		return nil
+	case "fusion":
+		fusionPlugin := new(FusionPlugin)
+		if err := utils.UnmarshalJSON(data, &fusionPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == fusion", "FusionPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.FusionPlugin = fusionPlugin
+		u.Type = ChatRequestPluginTypeFusion
+		return nil
+	case "jev-router":
+		jevRouterPlugin := new(JevRouterPlugin)
+		if err := utils.UnmarshalJSON(data, &jevRouterPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == jev-router", "JevRouterPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.JevRouterPlugin = jevRouterPlugin
+		u.Type = ChatRequestPluginTypeJevRouter
+		return nil
+	case "moderation":
+		moderationPlugin := new(ModerationPlugin)
+		if err := utils.UnmarshalJSON(data, &moderationPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == moderation", "ModerationPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.ModerationPlugin = moderationPlugin
+		u.Type = ChatRequestPluginTypeModeration
+		return nil
+	case "pareto-router":
+		paretoRouterPlugin := new(ParetoRouterPlugin)
+		if err := utils.UnmarshalJSON(data, &paretoRouterPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == pareto-router", "ParetoRouterPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.ParetoRouterPlugin = paretoRouterPlugin
+		u.Type = ChatRequestPluginTypeParetoRouter
+		return nil
+	case "response-healing":
+		responseHealingPlugin := new(ResponseHealingPlugin)
+		if err := utils.UnmarshalJSON(data, &responseHealingPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == response-healing", "ResponseHealingPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.ResponseHealingPlugin = responseHealingPlugin
+		u.Type = ChatRequestPluginTypeResponseHealing
+		return nil
+	case "switchyard-router":
+		switchyardRouterPlugin := new(SwitchyardRouterPlugin)
+		if err := utils.UnmarshalJSON(data, &switchyardRouterPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == switchyard-router", "SwitchyardRouterPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.SwitchyardRouterPlugin = switchyardRouterPlugin
+		u.Type = ChatRequestPluginTypeSwitchyardRouter
+		return nil
+	case "web":
+		webSearchPlugin := new(WebSearchPlugin)
+		if err := utils.UnmarshalJSON(data, &webSearchPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == web", "WebSearchPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.WebSearchPlugin = webSearchPlugin
+		u.Type = ChatRequestPluginTypeWeb
+		return nil
+	case "web-fetch":
+		webFetchPlugin := new(WebFetchPlugin)
+		if err := utils.UnmarshalJSON(data, &webFetchPlugin, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "ID == web-fetch", "WebFetchPlugin", "ChatRequestPlugin", err)
+		}
+
+		u.WebFetchPlugin = webFetchPlugin
+		u.Type = ChatRequestPluginTypeWebFetch
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatRequestPlugin")
+}
+
+func (u ChatRequestPlugin) MarshalJSON() ([]byte, error) {
+	if u.AutoRouterPlugin != nil {
+		return utils.MarshalJSON(u.AutoRouterPlugin, "", true)
+	}
+
+	if u.AutoBetaRouterPlugin != nil {
+		return utils.MarshalJSON(u.AutoBetaRouterPlugin, "", true)
+	}
+
+	if u.ModerationPlugin != nil {
+		return utils.MarshalJSON(u.ModerationPlugin, "", true)
+	}
+
+	if u.WebSearchPlugin != nil {
+		return utils.MarshalJSON(u.WebSearchPlugin, "", true)
+	}
+
+	if u.WebFetchPlugin != nil {
+		return utils.MarshalJSON(u.WebFetchPlugin, "", true)
+	}
+
+	if u.FileParserPlugin != nil {
+		return utils.MarshalJSON(u.FileParserPlugin, "", true)
+	}
+
+	if u.ResponseHealingPlugin != nil {
+		return utils.MarshalJSON(u.ResponseHealingPlugin, "", true)
+	}
+
+	if u.ContextCompressionPlugin != nil {
+		return utils.MarshalJSON(u.ContextCompressionPlugin, "", true)
+	}
+
+	if u.ParetoRouterPlugin != nil {
+		return utils.MarshalJSON(u.ParetoRouterPlugin, "", true)
+	}
+
+	if u.FusionPlugin != nil {
+		return utils.MarshalJSON(u.FusionPlugin, "", true)
+	}
+
+	if u.SwitchyardRouterPlugin != nil {
+		return utils.MarshalJSON(u.SwitchyardRouterPlugin, "", true)
+	}
+
+	if u.JevRouterPlugin != nil {
+		return utils.MarshalJSON(u.JevRouterPlugin, "", true)
+	}
+
+	if u.AlignmentPlugin != nil {
+		return utils.MarshalJSON(u.AlignmentPlugin, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ChatRequestPlugin")
+}
+
+// ChatRequestEffort - Constrains effort on reasoning for reasoning models
+type ChatRequestEffort string
+
+const (
+	ChatRequestEffortMax     ChatRequestEffort = "max"
+	ChatRequestEffortXhigh   ChatRequestEffort = "xhigh"
+	ChatRequestEffortHigh    ChatRequestEffort = "high"
+	ChatRequestEffortMedium  ChatRequestEffort = "medium"
+	ChatRequestEffortLow     ChatRequestEffort = "low"
+	ChatRequestEffortMinimal ChatRequestEffort = "minimal"
+	ChatRequestEffortNone    ChatRequestEffort = "none"
+)
+
+func (e ChatRequestEffort) ToPointer() *ChatRequestEffort {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ChatRequestEffort) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "max", "xhigh", "high", "medium", "low", "minimal", "none":
+			return true
+		}
+	}
+	return false
+}
+
+// ChatRequestReasoning - Configuration options for reasoning models
+type ChatRequestReasoning struct {
+	// Constrains effort on reasoning for reasoning models
+	Effort  optionalnullable.OptionalNullable[ChatRequestEffort]                 `json:"effort,omitzero"`
+	Summary optionalnullable.OptionalNullable[ChatReasoningSummaryVerbosityEnum] `json:"summary,omitzero"`
+}
+
+func (c *ChatRequestReasoning) GetEffort() optionalnullable.OptionalNullable[ChatRequestEffort] {
+	if c == nil {
+		return nil
+	}
+	return c.Effort
+}
+
+func (c *ChatRequestReasoning) GetSummary() optionalnullable.OptionalNullable[ChatReasoningSummaryVerbosityEnum] {
+	if c == nil {
+		return nil
+	}
+	return c.Summary
+}
+
+// ChatRequestReasoningEffort - Shorthand for setting reasoning effort. Equivalent to setting reasoning.effort. Cannot be used simultaneously with reasoning.effort if they differ.
+type ChatRequestReasoningEffort string
+
+const (
+	ChatRequestReasoningEffortMax     ChatRequestReasoningEffort = "max"
+	ChatRequestReasoningEffortXhigh   ChatRequestReasoningEffort = "xhigh"
+	ChatRequestReasoningEffortHigh    ChatRequestReasoningEffort = "high"
+	ChatRequestReasoningEffortMedium  ChatRequestReasoningEffort = "medium"
+	ChatRequestReasoningEffortLow     ChatRequestReasoningEffort = "low"
+	ChatRequestReasoningEffortMinimal ChatRequestReasoningEffort = "minimal"
+	ChatRequestReasoningEffortNone    ChatRequestReasoningEffort = "none"
+)
+
+func (e ChatRequestReasoningEffort) ToPointer() *ChatRequestReasoningEffort {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ChatRequestReasoningEffort) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "max", "xhigh", "high", "medium", "low", "minimal", "none":
+			return true
+		}
+	}
+	return false
+}
+
+type ResponseFormatType string
+
+const (
+	ResponseFormatTypeGrammar    ResponseFormatType = "grammar"
+	ResponseFormatTypeJSONObject ResponseFormatType = "json_object"
+	ResponseFormatTypeJSONSchema ResponseFormatType = "json_schema"
+	ResponseFormatTypePython     ResponseFormatType = "python"
+	ResponseFormatTypeText       ResponseFormatType = "text"
+)
+
+// ResponseFormat - Response format configuration
+type ResponseFormat struct {
+	ChatFormatTextConfig       *ChatFormatTextConfig       `queryParam:"inline" union:"member"`
+	ChatFormatJSONObjectConfig *ChatFormatJSONObjectConfig `queryParam:"inline" union:"member"`
+	ChatFormatJSONSchemaConfig *ChatFormatJSONSchemaConfig `queryParam:"inline" union:"member"`
+	ChatFormatGrammarConfig    *ChatFormatGrammarConfig    `queryParam:"inline" union:"member"`
+	ChatFormatPythonConfig     *ChatFormatPythonConfig     `queryParam:"inline" union:"member"`
+
+	Type ResponseFormatType
+}
+
+func CreateResponseFormatGrammar(grammar ChatFormatGrammarConfig) ResponseFormat {
+	typ := ResponseFormatTypeGrammar
+
+	typStr := ChatFormatGrammarConfigType(typ)
+	grammar.Type = typStr
+
+	return ResponseFormat{
+		ChatFormatGrammarConfig: &grammar,
+		Type:                    typ,
+	}
+}
+
+func CreateResponseFormatJSONObject(jsonObject ChatFormatJSONObjectConfig) ResponseFormat {
+	typ := ResponseFormatTypeJSONObject
+
+	typStr := ChatFormatJSONObjectConfigType(typ)
+	jsonObject.Type = typStr
+
+	return ResponseFormat{
+		ChatFormatJSONObjectConfig: &jsonObject,
+		Type:                       typ,
+	}
+}
+
+func CreateResponseFormatJSONSchema(jsonSchema ChatFormatJSONSchemaConfig) ResponseFormat {
+	typ := ResponseFormatTypeJSONSchema
+
+	typStr := ChatFormatJSONSchemaConfigType(typ)
+	jsonSchema.Type = typStr
+
+	return ResponseFormat{
+		ChatFormatJSONSchemaConfig: &jsonSchema,
+		Type:                       typ,
+	}
+}
+
+func CreateResponseFormatPython(python ChatFormatPythonConfig) ResponseFormat {
+	typ := ResponseFormatTypePython
+
+	typStr := ChatFormatPythonConfigType(typ)
+	python.Type = typStr
+
+	return ResponseFormat{
+		ChatFormatPythonConfig: &python,
+		Type:                   typ,
+	}
+}
+
+func CreateResponseFormatText(text ChatFormatTextConfig) ResponseFormat {
+	typ := ResponseFormatTypeText
+
+	typStr := ChatFormatTextConfigType(typ)
+	text.Type = typStr
+
+	return ResponseFormat{
+		ChatFormatTextConfig: &text,
+		Type:                 typ,
+	}
+}
+
+func (u *ResponseFormat) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ResponseFormat{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+	}
+
+	switch dis.Type {
+	case "grammar":
+		chatFormatGrammarConfig := new(ChatFormatGrammarConfig)
+		if err := utils.UnmarshalJSON(data, &chatFormatGrammarConfig, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == grammar", "ChatFormatGrammarConfig", "ResponseFormat", err)
+		}
+
+		u.ChatFormatGrammarConfig = chatFormatGrammarConfig
+		u.Type = ResponseFormatTypeGrammar
+		return nil
+	case "json_object":
+		chatFormatJSONObjectConfig := new(ChatFormatJSONObjectConfig)
+		if err := utils.UnmarshalJSON(data, &chatFormatJSONObjectConfig, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == json_object", "ChatFormatJSONObjectConfig", "ResponseFormat", err)
+		}
+
+		u.ChatFormatJSONObjectConfig = chatFormatJSONObjectConfig
+		u.Type = ResponseFormatTypeJSONObject
+		return nil
+	case "json_schema":
+		chatFormatJSONSchemaConfig := new(ChatFormatJSONSchemaConfig)
+		if err := utils.UnmarshalJSON(data, &chatFormatJSONSchemaConfig, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == json_schema", "ChatFormatJSONSchemaConfig", "ResponseFormat", err)
+		}
+
+		u.ChatFormatJSONSchemaConfig = chatFormatJSONSchemaConfig
+		u.Type = ResponseFormatTypeJSONSchema
+		return nil
+	case "python":
+		chatFormatPythonConfig := new(ChatFormatPythonConfig)
+		if err := utils.UnmarshalJSON(data, &chatFormatPythonConfig, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == python", "ChatFormatPythonConfig", "ResponseFormat", err)
+		}
+
+		u.ChatFormatPythonConfig = chatFormatPythonConfig
+		u.Type = ResponseFormatTypePython
+		return nil
+	case "text":
+		chatFormatTextConfig := new(ChatFormatTextConfig)
+		if err := utils.UnmarshalJSON(data, &chatFormatTextConfig, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == text", "ChatFormatTextConfig", "ResponseFormat", err)
+		}
+
+		u.ChatFormatTextConfig = chatFormatTextConfig
+		u.Type = ResponseFormatTypeText
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ResponseFormat")
+}
+
+func (u ResponseFormat) MarshalJSON() ([]byte, error) {
+	if u.ChatFormatTextConfig != nil {
+		return utils.MarshalJSON(u.ChatFormatTextConfig, "", true)
+	}
+
+	if u.ChatFormatJSONObjectConfig != nil {
+		return utils.MarshalJSON(u.ChatFormatJSONObjectConfig, "", true)
+	}
+
+	if u.ChatFormatJSONSchemaConfig != nil {
+		return utils.MarshalJSON(u.ChatFormatJSONSchemaConfig, "", true)
+	}
+
+	if u.ChatFormatGrammarConfig != nil {
+		return utils.MarshalJSON(u.ChatFormatGrammarConfig, "", true)
+	}
+
+	if u.ChatFormatPythonConfig != nil {
+		return utils.MarshalJSON(u.ChatFormatPythonConfig, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ResponseFormat")
+}
+
+// ChatRequestServiceTier - The service tier to use for processing this request. `fast` is accepted as an alias for `priority`. `ultrafast` prefers ultrafast endpoints and falls back to `priority`, then default endpoints.
+type ChatRequestServiceTier string
+
+const (
+	ChatRequestServiceTierAuto      ChatRequestServiceTier = "auto"
+	ChatRequestServiceTierDefault   ChatRequestServiceTier = "default"
+	ChatRequestServiceTierFast      ChatRequestServiceTier = "fast"
+	ChatRequestServiceTierFlex      ChatRequestServiceTier = "flex"
+	ChatRequestServiceTierPriority  ChatRequestServiceTier = "priority"
+	ChatRequestServiceTierScale     ChatRequestServiceTier = "scale"
+	ChatRequestServiceTierUltrafast ChatRequestServiceTier = "ultrafast"
+)
+
+func (e ChatRequestServiceTier) ToPointer() *ChatRequestServiceTier {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ChatRequestServiceTier) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "default", "fast", "flex", "priority", "scale", "ultrafast":
+			return true
+		}
+	}
+	return false
+}
+
+type ChatRequestStopType string
+
+const (
+	ChatRequestStopTypeStr        ChatRequestStopType = "str"
+	ChatRequestStopTypeArrayOfStr ChatRequestStopType = "arrayOfStr"
+)
+
+// ChatRequestStop - Stop sequences (up to 4)
+type ChatRequestStop struct {
+	Str        *string  `queryParam:"inline" union:"member"`
+	ArrayOfStr []string `queryParam:"inline" union:"member"`
+
+	Type ChatRequestStopType
+}
+
+func CreateChatRequestStopStr(str string) ChatRequestStop {
+	typ := ChatRequestStopTypeStr
+
+	return ChatRequestStop{
+		Str:  &str,
+		Type: typ,
+	}
+}
+
+func CreateChatRequestStopArrayOfStr(arrayOfStr []string) ChatRequestStop {
+	typ := ChatRequestStopTypeArrayOfStr
+
+	return ChatRequestStop{
+		ArrayOfStr: arrayOfStr,
+		Type:       typ,
+	}
+}
+
+func (u *ChatRequestStop) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ChatRequestStop{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var str string = ""
+	if err := utils.UnmarshalJSON(data, &str, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  ChatRequestStopTypeStr,
+			Value: &str,
+		})
+	}
+
+	var arrayOfStr []string = []string{}
+	if err := utils.UnmarshalJSON(data, &arrayOfStr, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  ChatRequestStopTypeArrayOfStr,
+			Value: arrayOfStr,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatRequestStop")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatRequestStop")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(ChatRequestStopType)
+	switch best.Type {
+	case ChatRequestStopTypeStr:
+		u.Str = best.Value.(*string)
+		return nil
+	case ChatRequestStopTypeArrayOfStr:
+		u.ArrayOfStr = best.Value.([]string)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatRequestStop")
+}
+
+func (u ChatRequestStop) MarshalJSON() ([]byte, error) {
+	if u.Str != nil {
+		return utils.MarshalJSON(u.Str, "", true)
+	}
+
+	if u.ArrayOfStr != nil {
+		return utils.MarshalJSON(u.ArrayOfStr, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ChatRequestStop")
+}
+
+// ChatRequest - Chat completion request parameters
+type ChatRequest struct {
+	Guardrails []string `json:"guardrails,omitzero"`
+	// Enable automatic prompt caching. When set at the top level, the system automatically applies cache breakpoints to the last cacheable block in the request. When set on an individual content block, it marks an explicit cache breakpoint; block-level markers also work on OpenAI models that support explicit prompt caching — Melara converts them to the provider's native format.
+	CacheControl *AnthropicCacheControlDirective `json:"cache_control,omitzero"`
+	// Debug options for inspecting request transformations (streaming only)
+	Debug *ChatDebugOptions `json:"debug,omitzero"`
+	// Opt-in versioned router-level deferred-tool protocol. Replay assistant reasoning unchanged on continuation. The portable profile needs the catalog unchanged across a continuation; the universal profile accepts a changed catalog and, with `announce_catalog_changes`, tells the model about it.
+	DeferredTools *DeferredToolsControl `json:"deferred_tools,omitzero"`
+	// Frequency penalty (-2.0 to 2.0)
+	FrequencyPenalty optionalnullable.OptionalNullable[float64] `json:"frequency_penalty,omitzero"`
+	// Provider-specific image configuration options. Keys and values vary by model/provider.
+	ImageConfig map[string]ImageConfig `json:"image_config,omitzero"`
+	// Token logit bias adjustments
+	LogitBias optionalnullable.OptionalNullable[map[string]float64] `json:"logit_bias,omitzero"`
+	// Return log probabilities
+	Logprobs optionalnullable.OptionalNullable[bool] `json:"logprobs,omitzero"`
+	// Maximum tokens in completion
+	MaxCompletionTokens optionalnullable.OptionalNullable[int64] `json:"max_completion_tokens,omitzero"`
+	// Maximum tokens (deprecated, use max_completion_tokens). Note: some providers enforce a minimum of 16.
+	MaxTokens optionalnullable.OptionalNullable[int64] `json:"max_tokens,omitzero"`
+	// List of messages for the conversation
+	Messages []ChatMessages `json:"messages"`
+	// Key-value pairs for additional object information (max 16 pairs, 64 char keys, 512 char values)
+	Metadata map[string]string `json:"metadata,omitzero"`
+	// Minimum probability threshold relative to the most likely token. Tokens with probability below min_p * (probability of top token) are filtered out. Not all providers support this parameter.
+	MinP optionalnullable.OptionalNullable[float64] `json:"min_p,omitzero"`
+	// Output modalities for the response. Supported values are "text", "image", and "audio".
+	Modalities []Modality `json:"modalities,omitzero"`
+	// Model to use for completion
+	Model *string `json:"model,omitzero"`
+	// Models to use for completion
+	Models []string `json:"models,omitzero"`
+	// Whether to enable parallel function calling during tool use. When true, the model may generate multiple tool calls in a single response.
+	ParallelToolCalls optionalnullable.OptionalNullable[bool] `json:"parallel_tool_calls,omitzero"`
+	// Plugins you want to enable for this request, including their settings.
+	Plugins []ChatRequestPlugin `json:"plugins,omitzero"`
+	// Static predicted output content. Supported models can use this to reduce latency when much of the response is known in advance.
+	Prediction optionalnullable.OptionalNullable[Prediction] `json:"prediction,omitzero"`
+	// Presence penalty (-2.0 to 2.0)
+	PresencePenalty optionalnullable.OptionalNullable[float64] `json:"presence_penalty,omitzero"`
+	PromptCacheKey  optionalnullable.OptionalNullable[string]  `json:"prompt_cache_key,omitzero"`
+	// Request-level prompt-cache controls. `mode: "explicit"` disables OpenAI-managed breakpoints so only blocks marked with `prompt_cache_breakpoint` are cached. `ttl` sets the minimum cache lifetime for every breakpoint the request writes: "30m" (default) or "12h" (billed at the higher 12h cache-write rate). Only supported by OpenAI GPT-5.6 and newer.
+	PromptCacheOptions optionalnullable.OptionalNullable[PromptCacheOptions] `json:"prompt_cache_options,omitzero"`
+	// When multiple model providers are available, optionally indicate your routing preference.
+	Provider optionalnullable.OptionalNullable[ProviderPreferences] `json:"provider,omitzero"`
+	// Configuration options for reasoning models
+	Reasoning *ChatRequestReasoning `json:"reasoning,omitzero"`
+	// Shorthand for setting reasoning effort. Equivalent to setting reasoning.effort. Cannot be used simultaneously with reasoning.effort if they differ.
+	ReasoningEffort optionalnullable.OptionalNullable[ChatRequestReasoningEffort] `json:"reasoning_effort,omitzero"`
+	// Penalizes tokens based on how much they have already appeared in the text. A value of 1.0 means no penalty. Values above 1.0 penalize repeated tokens more strongly. Not all providers support this parameter.
+	RepetitionPenalty optionalnullable.OptionalNullable[float64] `json:"repetition_penalty,omitzero"`
+	// Response format configuration
+	ResponseFormat *ResponseFormat `json:"response_format,omitzero"`
+	// Random seed for deterministic outputs
+	Seed optionalnullable.OptionalNullable[int64] `json:"seed,omitzero"`
+	// The service tier to use for processing this request. `fast` is accepted as an alias for `priority`. `ultrafast` prefers ultrafast endpoints and falls back to `priority`, then default endpoints.
+	ServiceTier optionalnullable.OptionalNullable[ChatRequestServiceTier] `json:"service_tier,omitzero"`
+	// A unique identifier for grouping related requests (e.g., a conversation or agent workflow). When provided, Melara uses it as the sticky routing key, routing all requests in the session to the same provider to maximize prompt cache hits. Also used for observability grouping. If provided in both the request body and the x-session-id header, the body value takes precedence. Maximum of 256 characters.
+	SessionID *string `json:"session_id,omitzero"`
+	// Stop sequences (up to 4)
+	Stop optionalnullable.OptionalNullable[ChatRequestStop] `json:"stop,omitzero"`
+	// Stop conditions for the server-tool agent loop. Any condition firing halts the loop (OR logic). When set, this overrides `max_tool_calls`. When a condition fires while the model is still emitting tool calls, the pending tool calls are executed and one final turn is made with tool calls disabled so the response ends with a natural-language answer instead of an unfinished tool call.
+	StopServerToolsWhen []StopServerToolsWhenCondition `json:"stop_server_tools_when,omitzero"`
+	// Enable streaming response
+	Stream *bool `default:"false" json:"stream"`
+	// Streaming configuration options
+	StreamOptions optionalnullable.OptionalNullable[ChatStreamOptions] `json:"stream_options,omitzero"`
+	// Sampling temperature (0-2)
+	Temperature optionalnullable.OptionalNullable[float64] `json:"temperature,omitzero"`
+	// Tool choice configuration
+	ToolChoice *ChatToolChoice `json:"tool_choice,omitzero"`
+	// Available tools for function calling
+	Tools []ChatFunctionTool `json:"tools,omitzero"`
+	// Consider only tokens with "sufficiently high" probabilities based on the probability of the most likely token. Not all providers support this parameter.
+	TopA optionalnullable.OptionalNullable[float64] `json:"top_a,omitzero"`
+	// Limits the model to choose from the top K most likely tokens at each step. A value of 1 means the model will always pick the most likely next token. Not all providers support this parameter.
+	TopK optionalnullable.OptionalNullable[int64] `json:"top_k,omitzero"`
+	// Number of top log probabilities to return (0-20)
+	TopLogprobs optionalnullable.OptionalNullable[int64] `json:"top_logprobs,omitzero"`
+	// Nucleus sampling parameter (0-1)
+	TopP optionalnullable.OptionalNullable[float64] `json:"top_p,omitzero"`
+	// Metadata for observability and tracing. Known keys (trace_id, trace_name, span_name, generation_name, parent_span_id) have special handling. Additional keys are passed through as custom metadata to configured broadcast destinations.
+	Trace *TraceConfig `json:"trace,omitzero"`
+	// Per-end-user identifier for abuse isolation. Use a stable ID, hash, or pseudonym. When a provider requires a user identity, Melara folds it into the hashed identity sent upstream and never forwards it raw. If omitted, requests use an account-level identity, so provider policy blocks can affect the whole account.
+	User *string `json:"user,omitzero"`
+}
+
+func (c ChatRequest) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatRequest) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatRequest) GetCacheControl() *AnthropicCacheControlDirective {
+	if c == nil {
+		return nil
+	}
+	return c.CacheControl
+}
+
+func (c *ChatRequest) GetDebug() *ChatDebugOptions {
+	if c == nil {
+		return nil
+	}
+	return c.Debug
+}
+
+func (c *ChatRequest) GetDeferredTools() *DeferredToolsControl {
+	if c == nil {
+		return nil
+	}
+	return c.DeferredTools
+}
+
+func (c *ChatRequest) GetFrequencyPenalty() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.FrequencyPenalty
+}
+
+func (c *ChatRequest) GetImageConfig() map[string]ImageConfig {
+	if c == nil {
+		return nil
+	}
+	return c.ImageConfig
+}
+
+func (c *ChatRequest) GetLogitBias() optionalnullable.OptionalNullable[map[string]float64] {
+	if c == nil {
+		return nil
+	}
+	return c.LogitBias
+}
+
+func (c *ChatRequest) GetLogprobs() optionalnullable.OptionalNullable[bool] {
+	if c == nil {
+		return nil
+	}
+	return c.Logprobs
+}
+
+func (c *ChatRequest) GetMaxCompletionTokens() optionalnullable.OptionalNullable[int64] {
+	if c == nil {
+		return nil
+	}
+	return c.MaxCompletionTokens
+}
+
+func (c *ChatRequest) GetMaxTokens() optionalnullable.OptionalNullable[int64] {
+	if c == nil {
+		return nil
+	}
+	return c.MaxTokens
+}
+
+func (c *ChatRequest) GetMessages() []ChatMessages {
+	if c == nil {
+		return []ChatMessages{}
+	}
+	return c.Messages
+}
+
+func (c *ChatRequest) GetMetadata() map[string]string {
+	if c == nil {
+		return nil
+	}
+	return c.Metadata
+}
+
+func (c *ChatRequest) GetMinP() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.MinP
+}
+
+func (c *ChatRequest) GetModalities() []Modality {
+	if c == nil {
+		return nil
+	}
+	return c.Modalities
+}
+
+func (c *ChatRequest) GetModel() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Model
+}
+
+func (c *ChatRequest) GetModels() []string {
+	if c == nil {
+		return nil
+	}
+	return c.Models
+}
+
+func (c *ChatRequest) GetParallelToolCalls() optionalnullable.OptionalNullable[bool] {
+	if c == nil {
+		return nil
+	}
+	return c.ParallelToolCalls
+}
+
+func (c *ChatRequest) GetPlugins() []ChatRequestPlugin {
+	if c == nil {
+		return nil
+	}
+	return c.Plugins
+}
+
+func (c *ChatRequest) GetPrediction() optionalnullable.OptionalNullable[Prediction] {
+	if c == nil {
+		return nil
+	}
+	return c.Prediction
+}
+
+func (c *ChatRequest) GetPresencePenalty() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.PresencePenalty
+}
+
+func (c *ChatRequest) GetPromptCacheKey() optionalnullable.OptionalNullable[string] {
+	if c == nil {
+		return nil
+	}
+	return c.PromptCacheKey
+}
+
+func (c *ChatRequest) GetPromptCacheOptions() optionalnullable.OptionalNullable[PromptCacheOptions] {
+	if c == nil {
+		return nil
+	}
+	return c.PromptCacheOptions
+}
+
+func (c *ChatRequest) GetProvider() optionalnullable.OptionalNullable[ProviderPreferences] {
+	if c == nil {
+		return nil
+	}
+	return c.Provider
+}
+
+func (c *ChatRequest) GetReasoning() *ChatRequestReasoning {
+	if c == nil {
+		return nil
+	}
+	return c.Reasoning
+}
+
+func (c *ChatRequest) GetReasoningEffort() optionalnullable.OptionalNullable[ChatRequestReasoningEffort] {
+	if c == nil {
+		return nil
+	}
+	return c.ReasoningEffort
+}
+
+func (c *ChatRequest) GetRepetitionPenalty() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.RepetitionPenalty
+}
+
+func (c *ChatRequest) GetResponseFormat() *ResponseFormat {
+	if c == nil {
+		return nil
+	}
+	return c.ResponseFormat
+}
+
+func (c *ChatRequest) GetResponseFormatGrammar() *ChatFormatGrammarConfig {
+	if v := c.GetResponseFormat(); v != nil {
+		return v.ChatFormatGrammarConfig
+	}
+	return nil
+}
+
+func (c *ChatRequest) GetResponseFormatJSONObject() *ChatFormatJSONObjectConfig {
+	if v := c.GetResponseFormat(); v != nil {
+		return v.ChatFormatJSONObjectConfig
+	}
+	return nil
+}
+
+func (c *ChatRequest) GetResponseFormatJSONSchema() *ChatFormatJSONSchemaConfig {
+	if v := c.GetResponseFormat(); v != nil {
+		return v.ChatFormatJSONSchemaConfig
+	}
+	return nil
+}
+
+func (c *ChatRequest) GetResponseFormatPython() *ChatFormatPythonConfig {
+	if v := c.GetResponseFormat(); v != nil {
+		return v.ChatFormatPythonConfig
+	}
+	return nil
+}
+
+func (c *ChatRequest) GetResponseFormatText() *ChatFormatTextConfig {
+	if v := c.GetResponseFormat(); v != nil {
+		return v.ChatFormatTextConfig
+	}
+	return nil
+}
+
+func (c *ChatRequest) GetSeed() optionalnullable.OptionalNullable[int64] {
+	if c == nil {
+		return nil
+	}
+	return c.Seed
+}
+
+func (c *ChatRequest) GetServiceTier() optionalnullable.OptionalNullable[ChatRequestServiceTier] {
+	if c == nil {
+		return nil
+	}
+	return c.ServiceTier
+}
+
+func (c *ChatRequest) GetSessionID() *string {
+	if c == nil {
+		return nil
+	}
+	return c.SessionID
+}
+
+func (c *ChatRequest) GetStop() optionalnullable.OptionalNullable[ChatRequestStop] {
+	if c == nil {
+		return nil
+	}
+	return c.Stop
+}
+
+func (c *ChatRequest) GetStopServerToolsWhen() []StopServerToolsWhenCondition {
+	if c == nil {
+		return nil
+	}
+	return c.StopServerToolsWhen
+}
+
+func (c *ChatRequest) GetStream() *bool {
+	if c == nil {
+		return nil
+	}
+	return c.Stream
+}
+
+func (c *ChatRequest) GetStreamOptions() optionalnullable.OptionalNullable[ChatStreamOptions] {
+	if c == nil {
+		return nil
+	}
+	return c.StreamOptions
+}
+
+func (c *ChatRequest) GetTemperature() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.Temperature
+}
+
+func (c *ChatRequest) GetToolChoice() *ChatToolChoice {
+	if c == nil {
+		return nil
+	}
+	return c.ToolChoice
+}
+
+func (c *ChatRequest) GetTools() []ChatFunctionTool {
+	if c == nil {
+		return nil
+	}
+	return c.Tools
+}
+
+func (c *ChatRequest) GetTopA() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.TopA
+}
+
+func (c *ChatRequest) GetTopK() optionalnullable.OptionalNullable[int64] {
+	if c == nil {
+		return nil
+	}
+	return c.TopK
+}
+
+func (c *ChatRequest) GetTopLogprobs() optionalnullable.OptionalNullable[int64] {
+	if c == nil {
+		return nil
+	}
+	return c.TopLogprobs
+}
+
+func (c *ChatRequest) GetTopP() optionalnullable.OptionalNullable[float64] {
+	if c == nil {
+		return nil
+	}
+	return c.TopP
+}
+
+func (c *ChatRequest) GetTrace() *TraceConfig {
+	if c == nil {
+		return nil
+	}
+	return c.Trace
+}
+
+func (c *ChatRequest) GetUser() *string {
+	if c == nil {
+		return nil
+	}
+	return c.User
+}

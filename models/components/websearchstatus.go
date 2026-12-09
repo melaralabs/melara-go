@@ -1,0 +1,26 @@
+package components
+
+type WebSearchStatus string
+
+const (
+	WebSearchStatusCompleted  WebSearchStatus = "completed"
+	WebSearchStatusSearching  WebSearchStatus = "searching"
+	WebSearchStatusInProgress WebSearchStatus = "in_progress"
+	WebSearchStatusFailed     WebSearchStatus = "failed"
+	WebSearchStatusIncomplete WebSearchStatus = "incomplete"
+)
+
+func (e WebSearchStatus) ToPointer() *WebSearchStatus {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *WebSearchStatus) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "completed", "searching", "in_progress", "failed", "incomplete":
+			return true
+		}
+	}
+	return false
+}

@@ -1,0 +1,102 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type AnthropicAdvisorMessageUsageIterationType string
+
+const (
+	AnthropicAdvisorMessageUsageIterationTypeAdvisorMessage AnthropicAdvisorMessageUsageIterationType = "advisor_message"
+)
+
+func (e AnthropicAdvisorMessageUsageIterationType) ToPointer() *AnthropicAdvisorMessageUsageIterationType {
+	return &e
+}
+func (e *AnthropicAdvisorMessageUsageIterationType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "advisor_message":
+		*e = AnthropicAdvisorMessageUsageIterationType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "AnthropicAdvisorMessageUsageIterationType", v)
+	}
+}
+
+type AnthropicAdvisorMessageUsageIteration struct {
+	CacheCreation            optionalnullable.OptionalNullable[AnthropicIterationCacheCreation] `json:"cache_creation,omitzero"`
+	CacheCreationInputTokens *int64                                                             `json:"cache_creation_input_tokens,omitzero"`
+	CacheReadInputTokens     *int64                                                             `json:"cache_read_input_tokens,omitzero"`
+	InputTokens              *int64                                                             `json:"input_tokens,omitzero"`
+	OutputTokens             *int64                                                             `json:"output_tokens,omitzero"`
+	Model                    string                                                             `json:"model"`
+	Type                     AnthropicAdvisorMessageUsageIterationType                          `json:"type"`
+}
+
+func (a AnthropicAdvisorMessageUsageIteration) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(a, "", false)
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &a, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetCacheCreation() optionalnullable.OptionalNullable[AnthropicIterationCacheCreation] {
+	if a == nil {
+		return nil
+	}
+	return a.CacheCreation
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetCacheCreationInputTokens() *int64 {
+	if a == nil {
+		return nil
+	}
+	return a.CacheCreationInputTokens
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetCacheReadInputTokens() *int64 {
+	if a == nil {
+		return nil
+	}
+	return a.CacheReadInputTokens
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetInputTokens() *int64 {
+	if a == nil {
+		return nil
+	}
+	return a.InputTokens
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetOutputTokens() *int64 {
+	if a == nil {
+		return nil
+	}
+	return a.OutputTokens
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetModel() string {
+	if a == nil {
+		return ""
+	}
+	return a.Model
+}
+
+func (a *AnthropicAdvisorMessageUsageIteration) GetType() AnthropicAdvisorMessageUsageIterationType {
+	if a == nil {
+		return AnthropicAdvisorMessageUsageIterationType("")
+	}
+	return a.Type
+}

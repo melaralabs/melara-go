@@ -1,0 +1,260 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ContentPartAddedEventPartType string
+
+const (
+	ContentPartAddedEventPartTypeOutputText    ContentPartAddedEventPartType = "output_text"
+	ContentPartAddedEventPartTypeReasoningText ContentPartAddedEventPartType = "reasoning_text"
+	ContentPartAddedEventPartTypeRefusal       ContentPartAddedEventPartType = "refusal"
+	ContentPartAddedEventPartTypeUnknown       ContentPartAddedEventPartType = "UNKNOWN"
+)
+
+type ContentPartAddedEventPart struct {
+	ResponseOutputText            *ResponseOutputText            `queryParam:"inline" union:"member"`
+	ReasoningTextContent          *ReasoningTextContent          `queryParam:"inline" union:"member"`
+	OpenAIResponsesRefusalContent *OpenAIResponsesRefusalContent `queryParam:"inline" union:"member"`
+	UnknownRaw                    json.RawMessage                `json:"-" union:"unknown"`
+
+	Type ContentPartAddedEventPartType
+}
+
+func CreateContentPartAddedEventPartOutputText(outputText ResponseOutputText) ContentPartAddedEventPart {
+	typ := ContentPartAddedEventPartTypeOutputText
+
+	typStr := ResponseOutputTextType(typ)
+	outputText.Type = typStr
+
+	return ContentPartAddedEventPart{
+		ResponseOutputText: &outputText,
+		Type:               typ,
+	}
+}
+
+func CreateContentPartAddedEventPartReasoningText(reasoningText ReasoningTextContent) ContentPartAddedEventPart {
+	typ := ContentPartAddedEventPartTypeReasoningText
+
+	typStr := ReasoningTextContentType(typ)
+	reasoningText.Type = typStr
+
+	return ContentPartAddedEventPart{
+		ReasoningTextContent: &reasoningText,
+		Type:                 typ,
+	}
+}
+
+func CreateContentPartAddedEventPartRefusal(refusal OpenAIResponsesRefusalContent) ContentPartAddedEventPart {
+	typ := ContentPartAddedEventPartTypeRefusal
+
+	typStr := OpenAIResponsesRefusalContentType(typ)
+	refusal.Type = typStr
+
+	return ContentPartAddedEventPart{
+		OpenAIResponsesRefusalContent: &refusal,
+		Type:                          typ,
+	}
+}
+
+func CreateContentPartAddedEventPartUnknown(raw json.RawMessage) ContentPartAddedEventPart {
+	return ContentPartAddedEventPart{
+		UnknownRaw: raw,
+		Type:       ContentPartAddedEventPartTypeUnknown,
+	}
+}
+
+func (u ContentPartAddedEventPart) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u ContentPartAddedEventPart) IsUnknown() bool {
+	return u.Type == ContentPartAddedEventPartTypeUnknown
+}
+
+func (u *ContentPartAddedEventPart) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ContentPartAddedEventPart{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ContentPartAddedEventPartTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ContentPartAddedEventPartTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "output_text":
+		responseOutputText := new(ResponseOutputText)
+		if err := utils.UnmarshalJSON(data, &responseOutputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == output_text", "ResponseOutputText", "ContentPartAddedEventPart", err)
+		}
+
+		u.ResponseOutputText = responseOutputText
+		u.Type = ContentPartAddedEventPartTypeOutputText
+		return nil
+	case "reasoning_text":
+		reasoningTextContent := new(ReasoningTextContent)
+		if err := utils.UnmarshalJSON(data, &reasoningTextContent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == reasoning_text", "ReasoningTextContent", "ContentPartAddedEventPart", err)
+		}
+
+		u.ReasoningTextContent = reasoningTextContent
+		u.Type = ContentPartAddedEventPartTypeReasoningText
+		return nil
+	case "refusal":
+		openAIResponsesRefusalContent := new(OpenAIResponsesRefusalContent)
+		if err := utils.UnmarshalJSON(data, &openAIResponsesRefusalContent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == refusal", "OpenAIResponsesRefusalContent", "ContentPartAddedEventPart", err)
+		}
+
+		u.OpenAIResponsesRefusalContent = openAIResponsesRefusalContent
+		u.Type = ContentPartAddedEventPartTypeRefusal
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ContentPartAddedEventPartTypeUnknown
+		return nil
+	}
+
+}
+
+func (u ContentPartAddedEventPart) MarshalJSON() ([]byte, error) {
+	if u.ResponseOutputText != nil {
+		return utils.MarshalJSON(u.ResponseOutputText, "", true)
+	}
+
+	if u.ReasoningTextContent != nil {
+		return utils.MarshalJSON(u.ReasoningTextContent, "", true)
+	}
+
+	if u.OpenAIResponsesRefusalContent != nil {
+		return utils.MarshalJSON(u.OpenAIResponsesRefusalContent, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ContentPartAddedEventPart")
+}
+
+type ContentPartAddedEventType string
+
+const (
+	ContentPartAddedEventTypeResponseContentPartAdded ContentPartAddedEventType = "response.content_part.added"
+)
+
+func (e ContentPartAddedEventType) ToPointer() *ContentPartAddedEventType {
+	return &e
+}
+func (e *ContentPartAddedEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.content_part.added":
+		*e = ContentPartAddedEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ContentPartAddedEventType", v)
+	}
+}
+
+// ContentPartAddedEvent - Event emitted when a new content part is added to an output item
+type ContentPartAddedEvent struct {
+	ContentIndex   int64                     `json:"content_index"`
+	ItemID         string                    `json:"item_id"`
+	OutputIndex    int64                     `json:"output_index"`
+	Part           ContentPartAddedEventPart `json:"part"`
+	SequenceNumber int64                     `json:"sequence_number"`
+	Type           ContentPartAddedEventType `json:"type"`
+}
+
+func (c ContentPartAddedEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ContentPartAddedEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ContentPartAddedEvent) GetContentIndex() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.ContentIndex
+}
+
+func (c *ContentPartAddedEvent) GetItemID() string {
+	if c == nil {
+		return ""
+	}
+	return c.ItemID
+}
+
+func (c *ContentPartAddedEvent) GetOutputIndex() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.OutputIndex
+}
+
+func (c *ContentPartAddedEvent) GetPart() ContentPartAddedEventPart {
+	if c == nil {
+		return ContentPartAddedEventPart{}
+	}
+	return c.Part
+}
+
+func (c *ContentPartAddedEvent) GetPartOutputText() *ResponseOutputText {
+	return c.GetPart().ResponseOutputText
+}
+
+func (c *ContentPartAddedEvent) GetPartReasoningText() *ReasoningTextContent {
+	return c.GetPart().ReasoningTextContent
+}
+
+func (c *ContentPartAddedEvent) GetPartRefusal() *OpenAIResponsesRefusalContent {
+	return c.GetPart().OpenAIResponsesRefusalContent
+}
+
+func (c *ContentPartAddedEvent) GetSequenceNumber() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.SequenceNumber
+}
+
+func (c *ContentPartAddedEvent) GetType() ContentPartAddedEventType {
+	if c == nil {
+		return ContentPartAddedEventType("")
+	}
+	return c.Type
+}

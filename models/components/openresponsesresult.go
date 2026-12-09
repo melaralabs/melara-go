@@ -1,0 +1,1146 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type OpenResponsesResultObject string
+
+const (
+	OpenResponsesResultObjectResponse OpenResponsesResultObject = "response"
+)
+
+func (e OpenResponsesResultObject) ToPointer() *OpenResponsesResultObject {
+	return &e
+}
+func (e *OpenResponsesResultObject) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response":
+		*e = OpenResponsesResultObject(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OpenResponsesResultObject", v)
+	}
+}
+
+type OpenResponsesResultType string
+
+const (
+	OpenResponsesResultTypeFunction OpenResponsesResultType = "function"
+)
+
+func (e OpenResponsesResultType) ToPointer() *OpenResponsesResultType {
+	return &e
+}
+func (e *OpenResponsesResultType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "function":
+		*e = OpenResponsesResultType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OpenResponsesResultType", v)
+	}
+}
+
+type OpenResponsesResultAllowedCaller string
+
+const (
+	OpenResponsesResultAllowedCallerDirect       OpenResponsesResultAllowedCaller = "direct"
+	OpenResponsesResultAllowedCallerProgrammatic OpenResponsesResultAllowedCaller = "programmatic"
+)
+
+func (e OpenResponsesResultAllowedCaller) ToPointer() *OpenResponsesResultAllowedCaller {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *OpenResponsesResultAllowedCaller) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "direct", "programmatic":
+			return true
+		}
+	}
+	return false
+}
+
+// OpenResponsesResultToolFunction - Function tool definition
+type OpenResponsesResultToolFunction struct {
+	Description    optionalnullable.OptionalNullable[string]                             `json:"description,omitzero"`
+	Name           string                                                                `json:"name"`
+	Parameters     map[string]any                                                        `json:"parameters"`
+	Strict         optionalnullable.OptionalNullable[bool]                               `json:"strict,omitzero"`
+	Type           OpenResponsesResultType                                               `json:"type"`
+	AllowedCallers optionalnullable.OptionalNullable[[]OpenResponsesResultAllowedCaller] `json:"allowed_callers,omitzero"`
+	// Lets the model keep working after calling this tool instead of waiting for its output. The tool is still executed by the client; return the result in a later request as a `function_call_output` with the original `call_id`. Only honored by providers whose Responses API supports async tools; ignored elsewhere.
+	Async *bool `json:"async,omitzero"`
+	// Withhold this tool from the model until `melara:tool_search` finds it. Where the request declares no search tool, Melara may add `melara:tool_search` to serve the flag, and otherwise sends the tool in full. A request that declares the search tool itself must keep at least one tool non-deferred.
+	DeferLoading *bool                                             `json:"defer_loading,omitzero"`
+	OutputSchema optionalnullable.OptionalNullable[map[string]any] `json:"output_schema,omitzero"`
+}
+
+func (o OpenResponsesResultToolFunction) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OpenResponsesResultToolFunction) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OpenResponsesResultToolFunction) GetDescription() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.Description
+}
+
+func (o *OpenResponsesResultToolFunction) GetName() string {
+	if o == nil {
+		return ""
+	}
+	return o.Name
+}
+
+func (o *OpenResponsesResultToolFunction) GetParameters() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.Parameters
+}
+
+func (o *OpenResponsesResultToolFunction) GetStrict() optionalnullable.OptionalNullable[bool] {
+	if o == nil {
+		return nil
+	}
+	return o.Strict
+}
+
+func (o *OpenResponsesResultToolFunction) GetType() OpenResponsesResultType {
+	if o == nil {
+		return OpenResponsesResultType("")
+	}
+	return o.Type
+}
+
+func (o *OpenResponsesResultToolFunction) GetAllowedCallers() optionalnullable.OptionalNullable[[]OpenResponsesResultAllowedCaller] {
+	if o == nil {
+		return nil
+	}
+	return o.AllowedCallers
+}
+
+func (o *OpenResponsesResultToolFunction) GetAsync() *bool {
+	if o == nil {
+		return nil
+	}
+	return o.Async
+}
+
+func (o *OpenResponsesResultToolFunction) GetDeferLoading() *bool {
+	if o == nil {
+		return nil
+	}
+	return o.DeferLoading
+}
+
+func (o *OpenResponsesResultToolFunction) GetOutputSchema() optionalnullable.OptionalNullable[map[string]any] {
+	if o == nil {
+		return nil
+	}
+	return o.OutputSchema
+}
+
+type OpenResponsesResultToolUnionType string
+
+const (
+	OpenResponsesResultToolUnionTypeFunction                 OpenResponsesResultToolUnionType = "function"
+	OpenResponsesResultToolUnionTypeWebSearchPreview         OpenResponsesResultToolUnionType = "web_search_preview"
+	OpenResponsesResultToolUnionTypeWebSearchPreview20250311 OpenResponsesResultToolUnionType = "web_search_preview_2025_03_11"
+	OpenResponsesResultToolUnionTypeWebSearch                OpenResponsesResultToolUnionType = "web_search"
+	OpenResponsesResultToolUnionTypeWebSearch20250826        OpenResponsesResultToolUnionType = "web_search_2025_08_26"
+	OpenResponsesResultToolUnionTypeFileSearch               OpenResponsesResultToolUnionType = "file_search"
+	OpenResponsesResultToolUnionTypeComputerUsePreview       OpenResponsesResultToolUnionType = "computer_use_preview"
+	OpenResponsesResultToolUnionTypeCodeInterpreter          OpenResponsesResultToolUnionType = "code_interpreter"
+	OpenResponsesResultToolUnionTypeMcp                      OpenResponsesResultToolUnionType = "mcp"
+	OpenResponsesResultToolUnionTypeImageGeneration          OpenResponsesResultToolUnionType = "image_generation"
+	OpenResponsesResultToolUnionTypeLocalShell               OpenResponsesResultToolUnionType = "local_shell"
+	OpenResponsesResultToolUnionTypeShell                    OpenResponsesResultToolUnionType = "shell"
+	OpenResponsesResultToolUnionTypeApplyPatch               OpenResponsesResultToolUnionType = "apply_patch"
+	OpenResponsesResultToolUnionTypeCustom                   OpenResponsesResultToolUnionType = "custom"
+	OpenResponsesResultToolUnionTypeNamespace                OpenResponsesResultToolUnionType = "namespace"
+	OpenResponsesResultToolUnionTypeUnknown                  OpenResponsesResultToolUnionType = "UNKNOWN"
+)
+
+type OpenResponsesResultToolUnion struct {
+	LocalShellTool                     *LocalShellTool                     `queryParam:"inline" union:"member"`
+	OpenResponsesResultToolFunction    *OpenResponsesResultToolFunction    `queryParam:"inline" union:"member"`
+	PreviewWebSearchServerTool         *PreviewWebSearchServerTool         `queryParam:"inline" union:"member"`
+	Preview20250311WebSearchServerTool *Preview20250311WebSearchServerTool `queryParam:"inline" union:"member"`
+	LegacyWebSearchServerTool          *LegacyWebSearchServerTool          `queryParam:"inline" union:"member"`
+	WebSearchServerTool                *WebSearchServerTool                `queryParam:"inline" union:"member"`
+	FileSearchServerTool               *FileSearchServerTool               `queryParam:"inline" union:"member"`
+	ComputerUseServerTool              *ComputerUseServerTool              `queryParam:"inline" union:"member"`
+	CodeInterpreterServerTool          *CodeInterpreterServerTool          `queryParam:"inline" union:"member"`
+	McpServerTool                      *McpServerTool                      `queryParam:"inline" union:"member"`
+	ImageGenerationServerTool          *ImageGenerationServerTool          `queryParam:"inline" union:"member"`
+	ShellServerTool                    *ShellServerTool                    `queryParam:"inline" union:"member"`
+	ApplyPatchServerTool               *ApplyPatchServerTool               `queryParam:"inline" union:"member"`
+	CustomTool                         *CustomTool                         `queryParam:"inline" union:"member"`
+	NamespaceTool                      *NamespaceTool                      `queryParam:"inline" union:"member"`
+	UnknownRaw                         json.RawMessage                     `json:"-" union:"unknown"`
+
+	Type OpenResponsesResultToolUnionType
+}
+
+func CreateOpenResponsesResultToolUnionFunction(function OpenResponsesResultToolFunction) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeFunction
+
+	typStr := OpenResponsesResultType(typ)
+	function.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		OpenResponsesResultToolFunction: &function,
+		Type:                            typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionWebSearchPreview(webSearchPreview PreviewWebSearchServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeWebSearchPreview
+
+	typStr := PreviewWebSearchServerToolType(typ)
+	webSearchPreview.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		PreviewWebSearchServerTool: &webSearchPreview,
+		Type:                       typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionWebSearchPreview20250311(webSearchPreview20250311 Preview20250311WebSearchServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeWebSearchPreview20250311
+
+	typStr := Preview20250311WebSearchServerToolType(typ)
+	webSearchPreview20250311.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		Preview20250311WebSearchServerTool: &webSearchPreview20250311,
+		Type:                               typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionWebSearch(webSearch LegacyWebSearchServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeWebSearch
+
+	typStr := LegacyWebSearchServerToolType(typ)
+	webSearch.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		LegacyWebSearchServerTool: &webSearch,
+		Type:                      typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionWebSearch20250826(webSearch20250826 WebSearchServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeWebSearch20250826
+
+	typStr := WebSearchServerToolType(typ)
+	webSearch20250826.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		WebSearchServerTool: &webSearch20250826,
+		Type:                typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionFileSearch(fileSearch FileSearchServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeFileSearch
+
+	typStr := TypeFileSearch(typ)
+	fileSearch.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		FileSearchServerTool: &fileSearch,
+		Type:                 typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionComputerUsePreview(computerUsePreview ComputerUseServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeComputerUsePreview
+
+	typStr := ComputerUseServerToolType(typ)
+	computerUsePreview.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		ComputerUseServerTool: &computerUsePreview,
+		Type:                  typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionCodeInterpreter(codeInterpreter CodeInterpreterServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeCodeInterpreter
+
+	typStr := TypeCodeInterpreter(typ)
+	codeInterpreter.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		CodeInterpreterServerTool: &codeInterpreter,
+		Type:                      typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionMcp(mcp McpServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeMcp
+
+	typStr := McpServerToolType(typ)
+	mcp.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		McpServerTool: &mcp,
+		Type:          typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionImageGeneration(imageGeneration ImageGenerationServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeImageGeneration
+
+	typStr := ImageGenerationServerToolType(typ)
+	imageGeneration.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		ImageGenerationServerTool: &imageGeneration,
+		Type:                      typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionShell(shell ShellServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeShell
+
+	typStr := ShellServerToolType(typ)
+	shell.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		ShellServerTool: &shell,
+		Type:            typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionApplyPatch(applyPatch ApplyPatchServerTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeApplyPatch
+
+	typStr := ApplyPatchServerToolType(typ)
+	applyPatch.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		ApplyPatchServerTool: &applyPatch,
+		Type:                 typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionCustom(custom CustomTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeCustom
+
+	typStr := CustomToolTypeCustom(typ)
+	custom.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		CustomTool: &custom,
+		Type:       typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionNamespace(namespace NamespaceTool) OpenResponsesResultToolUnion {
+	typ := OpenResponsesResultToolUnionTypeNamespace
+
+	typStr := NamespaceToolType(typ)
+	namespace.Type = typStr
+
+	return OpenResponsesResultToolUnion{
+		NamespaceTool: &namespace,
+		Type:          typ,
+	}
+}
+
+func CreateOpenResponsesResultToolUnionUnknown(raw json.RawMessage) OpenResponsesResultToolUnion {
+	return OpenResponsesResultToolUnion{
+		UnknownRaw: raw,
+		Type:       OpenResponsesResultToolUnionTypeUnknown,
+	}
+}
+
+func (u OpenResponsesResultToolUnion) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u OpenResponsesResultToolUnion) IsUnknown() bool {
+	return u.Type == OpenResponsesResultToolUnionTypeUnknown
+}
+
+func (u *OpenResponsesResultToolUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OpenResponsesResultToolUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenResponsesResultToolUnionTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenResponsesResultToolUnionTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "local_shell":
+		localShellTool := new(LocalShellTool)
+		if err := utils.UnmarshalJSON(data, &localShellTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == local_shell", "LocalShellTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.LocalShellTool = localShellTool
+		u.Type = OpenResponsesResultToolUnionTypeLocalShell
+		return nil
+	case "function":
+		openResponsesResultToolFunction := new(OpenResponsesResultToolFunction)
+		if err := utils.UnmarshalJSON(data, &openResponsesResultToolFunction, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == function", "OpenResponsesResultToolFunction", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.OpenResponsesResultToolFunction = openResponsesResultToolFunction
+		u.Type = OpenResponsesResultToolUnionTypeFunction
+		return nil
+	case "web_search_preview":
+		previewWebSearchServerTool := new(PreviewWebSearchServerTool)
+		if err := utils.UnmarshalJSON(data, &previewWebSearchServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == web_search_preview", "PreviewWebSearchServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.PreviewWebSearchServerTool = previewWebSearchServerTool
+		u.Type = OpenResponsesResultToolUnionTypeWebSearchPreview
+		return nil
+	case "web_search_preview_2025_03_11":
+		preview20250311WebSearchServerTool := new(Preview20250311WebSearchServerTool)
+		if err := utils.UnmarshalJSON(data, &preview20250311WebSearchServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == web_search_preview_2025_03_11", "Preview20250311WebSearchServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.Preview20250311WebSearchServerTool = preview20250311WebSearchServerTool
+		u.Type = OpenResponsesResultToolUnionTypeWebSearchPreview20250311
+		return nil
+	case "web_search":
+		legacyWebSearchServerTool := new(LegacyWebSearchServerTool)
+		if err := utils.UnmarshalJSON(data, &legacyWebSearchServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == web_search", "LegacyWebSearchServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.LegacyWebSearchServerTool = legacyWebSearchServerTool
+		u.Type = OpenResponsesResultToolUnionTypeWebSearch
+		return nil
+	case "web_search_2025_08_26":
+		webSearchServerTool := new(WebSearchServerTool)
+		if err := utils.UnmarshalJSON(data, &webSearchServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == web_search_2025_08_26", "WebSearchServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.WebSearchServerTool = webSearchServerTool
+		u.Type = OpenResponsesResultToolUnionTypeWebSearch20250826
+		return nil
+	case "file_search":
+		fileSearchServerTool := new(FileSearchServerTool)
+		if err := utils.UnmarshalJSON(data, &fileSearchServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == file_search", "FileSearchServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.FileSearchServerTool = fileSearchServerTool
+		u.Type = OpenResponsesResultToolUnionTypeFileSearch
+		return nil
+	case "computer_use_preview":
+		computerUseServerTool := new(ComputerUseServerTool)
+		if err := utils.UnmarshalJSON(data, &computerUseServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == computer_use_preview", "ComputerUseServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.ComputerUseServerTool = computerUseServerTool
+		u.Type = OpenResponsesResultToolUnionTypeComputerUsePreview
+		return nil
+	case "code_interpreter":
+		codeInterpreterServerTool := new(CodeInterpreterServerTool)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == code_interpreter", "CodeInterpreterServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.CodeInterpreterServerTool = codeInterpreterServerTool
+		u.Type = OpenResponsesResultToolUnionTypeCodeInterpreter
+		return nil
+	case "mcp":
+		mcpServerTool := new(McpServerTool)
+		if err := utils.UnmarshalJSON(data, &mcpServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == mcp", "McpServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.McpServerTool = mcpServerTool
+		u.Type = OpenResponsesResultToolUnionTypeMcp
+		return nil
+	case "image_generation":
+		imageGenerationServerTool := new(ImageGenerationServerTool)
+		if err := utils.UnmarshalJSON(data, &imageGenerationServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == image_generation", "ImageGenerationServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.ImageGenerationServerTool = imageGenerationServerTool
+		u.Type = OpenResponsesResultToolUnionTypeImageGeneration
+		return nil
+	case "shell":
+		shellServerTool := new(ShellServerTool)
+		if err := utils.UnmarshalJSON(data, &shellServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == shell", "ShellServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.ShellServerTool = shellServerTool
+		u.Type = OpenResponsesResultToolUnionTypeShell
+		return nil
+	case "apply_patch":
+		applyPatchServerTool := new(ApplyPatchServerTool)
+		if err := utils.UnmarshalJSON(data, &applyPatchServerTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == apply_patch", "ApplyPatchServerTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.ApplyPatchServerTool = applyPatchServerTool
+		u.Type = OpenResponsesResultToolUnionTypeApplyPatch
+		return nil
+	case "custom":
+		customTool := new(CustomTool)
+		if err := utils.UnmarshalJSON(data, &customTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == custom", "CustomTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.CustomTool = customTool
+		u.Type = OpenResponsesResultToolUnionTypeCustom
+		return nil
+	case "namespace":
+		namespaceTool := new(NamespaceTool)
+		if err := utils.UnmarshalJSON(data, &namespaceTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == namespace", "NamespaceTool", "OpenResponsesResultToolUnion", err)
+		}
+
+		u.NamespaceTool = namespaceTool
+		u.Type = OpenResponsesResultToolUnionTypeNamespace
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenResponsesResultToolUnionTypeUnknown
+		return nil
+	}
+
+}
+
+func (u OpenResponsesResultToolUnion) MarshalJSON() ([]byte, error) {
+	if u.LocalShellTool != nil {
+		return utils.MarshalJSON(u.LocalShellTool, "", true)
+	}
+
+	if u.OpenResponsesResultToolFunction != nil {
+		return utils.MarshalJSON(u.OpenResponsesResultToolFunction, "", true)
+	}
+
+	if u.PreviewWebSearchServerTool != nil {
+		return utils.MarshalJSON(u.PreviewWebSearchServerTool, "", true)
+	}
+
+	if u.Preview20250311WebSearchServerTool != nil {
+		return utils.MarshalJSON(u.Preview20250311WebSearchServerTool, "", true)
+	}
+
+	if u.LegacyWebSearchServerTool != nil {
+		return utils.MarshalJSON(u.LegacyWebSearchServerTool, "", true)
+	}
+
+	if u.WebSearchServerTool != nil {
+		return utils.MarshalJSON(u.WebSearchServerTool, "", true)
+	}
+
+	if u.FileSearchServerTool != nil {
+		return utils.MarshalJSON(u.FileSearchServerTool, "", true)
+	}
+
+	if u.ComputerUseServerTool != nil {
+		return utils.MarshalJSON(u.ComputerUseServerTool, "", true)
+	}
+
+	if u.CodeInterpreterServerTool != nil {
+		return utils.MarshalJSON(u.CodeInterpreterServerTool, "", true)
+	}
+
+	if u.McpServerTool != nil {
+		return utils.MarshalJSON(u.McpServerTool, "", true)
+	}
+
+	if u.ImageGenerationServerTool != nil {
+		return utils.MarshalJSON(u.ImageGenerationServerTool, "", true)
+	}
+
+	if u.ShellServerTool != nil {
+		return utils.MarshalJSON(u.ShellServerTool, "", true)
+	}
+
+	if u.ApplyPatchServerTool != nil {
+		return utils.MarshalJSON(u.ApplyPatchServerTool, "", true)
+	}
+
+	if u.CustomTool != nil {
+		return utils.MarshalJSON(u.CustomTool, "", true)
+	}
+
+	if u.NamespaceTool != nil {
+		return utils.MarshalJSON(u.NamespaceTool, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OpenResponsesResultToolUnion")
+}
+
+type InputTokensDetails struct {
+	CacheWriteTokens optionalnullable.OptionalNullable[int64] `json:"cache_write_tokens,omitzero"`
+	CachedTokens     int64                                    `json:"cached_tokens"`
+}
+
+func (i InputTokensDetails) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *InputTokensDetails) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *InputTokensDetails) GetCacheWriteTokens() optionalnullable.OptionalNullable[int64] {
+	if i == nil {
+		return nil
+	}
+	return i.CacheWriteTokens
+}
+
+func (i *InputTokensDetails) GetCachedTokens() int64 {
+	if i == nil {
+		return 0
+	}
+	return i.CachedTokens
+}
+
+type OutputTokensDetails struct {
+	ReasoningTokens int64 `json:"reasoning_tokens"`
+}
+
+func (o OutputTokensDetails) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputTokensDetails) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputTokensDetails) GetReasoningTokens() int64 {
+	if o == nil {
+		return 0
+	}
+	return o.ReasoningTokens
+}
+
+type UsageCostDetails struct {
+	// Metered server-tool execution cost (for example, shell sandbox time) billed for this request, in USD. Matches the billed checkpoint and settlement amounts exactly. 0 when a metered server tool ran but settled at zero dollars; absent when no metered server tool ran.
+	ServerToolCost              optionalnullable.OptionalNullable[float64] `json:"server_tool_cost,omitzero"`
+	UpstreamInferenceCost       optionalnullable.OptionalNullable[float64] `json:"upstream_inference_cost,omitzero"`
+	UpstreamInferenceInputCost  float64                                    `json:"upstream_inference_input_cost"`
+	UpstreamInferenceOutputCost float64                                    `json:"upstream_inference_output_cost"`
+}
+
+func (u UsageCostDetails) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(u, "", false)
+}
+
+func (u *UsageCostDetails) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &u, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (u *UsageCostDetails) GetServerToolCost() optionalnullable.OptionalNullable[float64] {
+	if u == nil {
+		return nil
+	}
+	return u.ServerToolCost
+}
+
+func (u *UsageCostDetails) GetUpstreamInferenceCost() optionalnullable.OptionalNullable[float64] {
+	if u == nil {
+		return nil
+	}
+	return u.UpstreamInferenceCost
+}
+
+func (u *UsageCostDetails) GetUpstreamInferenceInputCost() float64 {
+	if u == nil {
+		return 0.0
+	}
+	return u.UpstreamInferenceInputCost
+}
+
+func (u *UsageCostDetails) GetUpstreamInferenceOutputCost() float64 {
+	if u == nil {
+		return 0.0
+	}
+	return u.UpstreamInferenceOutputCost
+}
+
+type Usage struct {
+	InputTokens         int64               `json:"input_tokens"`
+	InputTokensDetails  InputTokensDetails  `json:"input_tokens_details"`
+	OutputTokens        int64               `json:"output_tokens"`
+	OutputTokensDetails OutputTokensDetails `json:"output_tokens_details"`
+	TotalTokens         int64               `json:"total_tokens"`
+	// Cost of the completion
+	Cost        optionalnullable.OptionalNullable[float64] `json:"cost,omitzero"`
+	CostDetails *UsageCostDetails                          `json:"cost_details,omitzero"`
+	// Whether a request was made using a Bring Your Own Key configuration
+	IsBYOK *bool `json:"is_byok,omitzero"`
+	// Usage for server-side tool execution (e.g., web search)
+	ServerToolUseDetails optionalnullable.OptionalNullable[ServerToolUseDetails] `json:"server_tool_use_details,omitzero"`
+}
+
+func (u Usage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(u, "", false)
+}
+
+func (u *Usage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &u, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (u *Usage) GetInputTokens() int64 {
+	if u == nil {
+		return 0
+	}
+	return u.InputTokens
+}
+
+func (u *Usage) GetInputTokensDetails() InputTokensDetails {
+	if u == nil {
+		return InputTokensDetails{}
+	}
+	return u.InputTokensDetails
+}
+
+func (u *Usage) GetOutputTokens() int64 {
+	if u == nil {
+		return 0
+	}
+	return u.OutputTokens
+}
+
+func (u *Usage) GetOutputTokensDetails() OutputTokensDetails {
+	if u == nil {
+		return OutputTokensDetails{}
+	}
+	return u.OutputTokensDetails
+}
+
+func (u *Usage) GetTotalTokens() int64 {
+	if u == nil {
+		return 0
+	}
+	return u.TotalTokens
+}
+
+func (u *Usage) GetCost() optionalnullable.OptionalNullable[float64] {
+	if u == nil {
+		return nil
+	}
+	return u.Cost
+}
+
+func (u *Usage) GetCostDetails() *UsageCostDetails {
+	if u == nil {
+		return nil
+	}
+	return u.CostDetails
+}
+
+func (u *Usage) GetIsBYOK() *bool {
+	if u == nil {
+		return nil
+	}
+	return u.IsBYOK
+}
+
+func (u *Usage) GetServerToolUseDetails() optionalnullable.OptionalNullable[ServerToolUseDetails] {
+	if u == nil {
+		return nil
+	}
+	return u.ServerToolUseDetails
+}
+
+// OpenResponsesResult - Complete non-streaming response from the Responses API
+type OpenResponsesResult struct {
+	Background  optionalnullable.OptionalNullable[bool] `json:"background,omitzero"`
+	CompletedAt *int64                                  `json:"completed_at"`
+	CreatedAt   int64                                   `json:"created_at"`
+	// Error of a failed response; `metadata` carries Melara-specific details.
+	Error             *OpenResponsesErrorField                 `json:"error"`
+	FrequencyPenalty  *float64                                 `json:"frequency_penalty"`
+	ID                string                                   `json:"id"`
+	IncompleteDetails *IncompleteDetails                       `json:"incomplete_details"`
+	Instructions      *BaseInputsUnion                         `json:"instructions"`
+	MaxOutputTokens   optionalnullable.OptionalNullable[int64] `json:"max_output_tokens,omitzero"`
+	MaxToolCalls      optionalnullable.OptionalNullable[int64] `json:"max_tool_calls,omitzero"`
+	// Metadata key-value pairs for the request. Keys must be ≤64 characters and cannot contain brackets. Values must be ≤512 characters. Maximum 16 pairs allowed.
+	Metadata           map[string]string                                       `json:"metadata"`
+	Model              string                                                  `json:"model"`
+	Object             OpenResponsesResultObject                               `json:"object"`
+	Output             []OutputItems                                           `json:"output"`
+	OutputText         *string                                                 `json:"output_text,omitzero"`
+	ParallelToolCalls  bool                                                    `json:"parallel_tool_calls"`
+	PresencePenalty    *float64                                                `json:"presence_penalty"`
+	PreviousResponseID optionalnullable.OptionalNullable[string]               `json:"previous_response_id,omitzero"`
+	Prompt             optionalnullable.OptionalNullable[StoredPromptTemplate] `json:"prompt,omitzero"`
+	PromptCacheKey     optionalnullable.OptionalNullable[string]               `json:"prompt_cache_key,omitzero"`
+	// Request-level prompt-cache controls. `mode: "explicit"` disables OpenAI-managed breakpoints so only blocks marked with `prompt_cache_breakpoint` are cached. `ttl` sets the minimum cache lifetime for every breakpoint the request writes: "30m" (default) or "12h" (billed at the higher 12h cache-write rate). Only supported by OpenAI GPT-5.6 and newer.
+	PromptCacheOptions optionalnullable.OptionalNullable[PromptCacheOptions]  `json:"prompt_cache_options,omitzero"`
+	Reasoning          optionalnullable.OptionalNullable[BaseReasoningConfig] `json:"reasoning,omitzero"`
+	SafetyIdentifier   optionalnullable.OptionalNullable[string]              `json:"safety_identifier,omitzero"`
+	ServiceTier        optionalnullable.OptionalNullable[string]              `json:"service_tier,omitzero"`
+	Status             OpenAIResponsesResponseStatus                          `json:"status"`
+	Store              *bool                                                  `json:"store,omitzero"`
+	Temperature        *float64                                               `json:"temperature"`
+	// Text output configuration including format and verbosity
+	Text        *TextExtendedConfig                           `json:"text,omitzero"`
+	ToolChoice  OpenAIResponsesToolChoiceUnion                `json:"tool_choice"`
+	Tools       []OpenResponsesResultToolUnion                `json:"tools"`
+	TopLogprobs *int64                                        `json:"top_logprobs,omitzero"`
+	TopP        *float64                                      `json:"top_p"`
+	Truncation  optionalnullable.OptionalNullable[Truncation] `json:"truncation,omitzero"`
+	// Token usage information for the response
+	Usage optionalnullable.OptionalNullable[Usage]  `json:"usage,omitzero"`
+	User  optionalnullable.OptionalNullable[string] `json:"user,omitzero"`
+	// Beta. The result of the alignment plugin for this request; the shape may change.
+	Alignment *Alignment `json:"alignment,omitzero"`
+	// Canonical Melara error type, stable across all API formats
+	ErrorType *APIErrorType `json:"error_type,omitzero"`
+}
+
+func (o OpenResponsesResult) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OpenResponsesResult) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OpenResponsesResult) GetBackground() optionalnullable.OptionalNullable[bool] {
+	if o == nil {
+		return nil
+	}
+	return o.Background
+}
+
+func (o *OpenResponsesResult) GetCompletedAt() *int64 {
+	if o == nil {
+		return nil
+	}
+	return o.CompletedAt
+}
+
+func (o *OpenResponsesResult) GetCreatedAt() int64 {
+	if o == nil {
+		return 0
+	}
+	return o.CreatedAt
+}
+
+func (o *OpenResponsesResult) GetError() *OpenResponsesErrorField {
+	if o == nil {
+		return nil
+	}
+	return o.Error
+}
+
+func (o *OpenResponsesResult) GetFrequencyPenalty() *float64 {
+	if o == nil {
+		return nil
+	}
+	return o.FrequencyPenalty
+}
+
+func (o *OpenResponsesResult) GetID() string {
+	if o == nil {
+		return ""
+	}
+	return o.ID
+}
+
+func (o *OpenResponsesResult) GetIncompleteDetails() *IncompleteDetails {
+	if o == nil {
+		return nil
+	}
+	return o.IncompleteDetails
+}
+
+func (o *OpenResponsesResult) GetInstructions() *BaseInputsUnion {
+	if o == nil {
+		return nil
+	}
+	return o.Instructions
+}
+
+func (o *OpenResponsesResult) GetMaxOutputTokens() optionalnullable.OptionalNullable[int64] {
+	if o == nil {
+		return nil
+	}
+	return o.MaxOutputTokens
+}
+
+func (o *OpenResponsesResult) GetMaxToolCalls() optionalnullable.OptionalNullable[int64] {
+	if o == nil {
+		return nil
+	}
+	return o.MaxToolCalls
+}
+
+func (o *OpenResponsesResult) GetMetadata() map[string]string {
+	if o == nil {
+		return nil
+	}
+	return o.Metadata
+}
+
+func (o *OpenResponsesResult) GetModel() string {
+	if o == nil {
+		return ""
+	}
+	return o.Model
+}
+
+func (o *OpenResponsesResult) GetObject() OpenResponsesResultObject {
+	if o == nil {
+		return OpenResponsesResultObject("")
+	}
+	return o.Object
+}
+
+func (o *OpenResponsesResult) GetOutput() []OutputItems {
+	if o == nil {
+		return []OutputItems{}
+	}
+	return o.Output
+}
+
+func (o *OpenResponsesResult) GetOutputText() *string {
+	if o == nil {
+		return nil
+	}
+	return o.OutputText
+}
+
+func (o *OpenResponsesResult) GetParallelToolCalls() bool {
+	if o == nil {
+		return false
+	}
+	return o.ParallelToolCalls
+}
+
+func (o *OpenResponsesResult) GetPresencePenalty() *float64 {
+	if o == nil {
+		return nil
+	}
+	return o.PresencePenalty
+}
+
+func (o *OpenResponsesResult) GetPreviousResponseID() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.PreviousResponseID
+}
+
+func (o *OpenResponsesResult) GetPrompt() optionalnullable.OptionalNullable[StoredPromptTemplate] {
+	if o == nil {
+		return nil
+	}
+	return o.Prompt
+}
+
+func (o *OpenResponsesResult) GetPromptCacheKey() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.PromptCacheKey
+}
+
+func (o *OpenResponsesResult) GetPromptCacheOptions() optionalnullable.OptionalNullable[PromptCacheOptions] {
+	if o == nil {
+		return nil
+	}
+	return o.PromptCacheOptions
+}
+
+func (o *OpenResponsesResult) GetReasoning() optionalnullable.OptionalNullable[BaseReasoningConfig] {
+	if o == nil {
+		return nil
+	}
+	return o.Reasoning
+}
+
+func (o *OpenResponsesResult) GetSafetyIdentifier() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.SafetyIdentifier
+}
+
+func (o *OpenResponsesResult) GetServiceTier() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.ServiceTier
+}
+
+func (o *OpenResponsesResult) GetStatus() OpenAIResponsesResponseStatus {
+	if o == nil {
+		return OpenAIResponsesResponseStatus("")
+	}
+	return o.Status
+}
+
+func (o *OpenResponsesResult) GetStore() *bool {
+	if o == nil {
+		return nil
+	}
+	return o.Store
+}
+
+func (o *OpenResponsesResult) GetTemperature() *float64 {
+	if o == nil {
+		return nil
+	}
+	return o.Temperature
+}
+
+func (o *OpenResponsesResult) GetText() *TextExtendedConfig {
+	if o == nil {
+		return nil
+	}
+	return o.Text
+}
+
+func (o *OpenResponsesResult) GetToolChoice() OpenAIResponsesToolChoiceUnion {
+	if o == nil {
+		return OpenAIResponsesToolChoiceUnion{}
+	}
+	return o.ToolChoice
+}
+
+func (o *OpenResponsesResult) GetTools() []OpenResponsesResultToolUnion {
+	if o == nil {
+		return []OpenResponsesResultToolUnion{}
+	}
+	return o.Tools
+}
+
+func (o *OpenResponsesResult) GetTopLogprobs() *int64 {
+	if o == nil {
+		return nil
+	}
+	return o.TopLogprobs
+}
+
+func (o *OpenResponsesResult) GetTopP() *float64 {
+	if o == nil {
+		return nil
+	}
+	return o.TopP
+}
+
+func (o *OpenResponsesResult) GetTruncation() optionalnullable.OptionalNullable[Truncation] {
+	if o == nil {
+		return nil
+	}
+	return o.Truncation
+}
+
+func (o *OpenResponsesResult) GetUsage() optionalnullable.OptionalNullable[Usage] {
+	if o == nil {
+		return nil
+	}
+	return o.Usage
+}
+
+func (o *OpenResponsesResult) GetUser() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.User
+}
+
+func (o *OpenResponsesResult) GetAlignment() *Alignment {
+	if o == nil {
+		return nil
+	}
+	return o.Alignment
+}
+
+func (o *OpenResponsesResult) GetErrorType() *APIErrorType {
+	if o == nil {
+		return nil
+	}
+	return o.ErrorType
+}
+
+func CreateOpenResponsesResultToolUnionLocalShell(localShellTool LocalShellTool) OpenResponsesResultToolUnion {
+	localShellTool.Type = LocalShellToolType(OpenResponsesResultToolUnionTypeLocalShell)
+	return OpenResponsesResultToolUnion{
+		LocalShellTool: &localShellTool,
+		Type:           OpenResponsesResultToolUnionTypeLocalShell,
+	}
+}

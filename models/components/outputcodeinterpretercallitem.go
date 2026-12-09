@@ -1,0 +1,282 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type OutputCodeInterpreterCallItemOutputType string
+
+const (
+	OutputCodeInterpreterCallItemOutputTypeFile    OutputCodeInterpreterCallItemOutputType = "file"
+	OutputCodeInterpreterCallItemOutputTypeImage   OutputCodeInterpreterCallItemOutputType = "image"
+	OutputCodeInterpreterCallItemOutputTypeLogs    OutputCodeInterpreterCallItemOutputType = "logs"
+	OutputCodeInterpreterCallItemOutputTypeUnknown OutputCodeInterpreterCallItemOutputType = "UNKNOWN"
+)
+
+type OutputCodeInterpreterCallItemOutput struct {
+	CodeInterpreterLogsOutput  *CodeInterpreterLogsOutput  `queryParam:"inline" union:"member"`
+	CodeInterpreterImageOutput *CodeInterpreterImageOutput `queryParam:"inline" union:"member"`
+	CodeInterpreterFileOutput  *CodeInterpreterFileOutput  `queryParam:"inline" union:"member"`
+	UnknownRaw                 json.RawMessage             `json:"-" union:"unknown"`
+
+	Type OutputCodeInterpreterCallItemOutputType
+}
+
+func CreateOutputCodeInterpreterCallItemOutputFile(file CodeInterpreterFileOutput) OutputCodeInterpreterCallItemOutput {
+	typ := OutputCodeInterpreterCallItemOutputTypeFile
+
+	typStr := CodeInterpreterFileOutputType(typ)
+	file.Type = typStr
+
+	return OutputCodeInterpreterCallItemOutput{
+		CodeInterpreterFileOutput: &file,
+		Type:                      typ,
+	}
+}
+
+func CreateOutputCodeInterpreterCallItemOutputImage(image CodeInterpreterImageOutput) OutputCodeInterpreterCallItemOutput {
+	typ := OutputCodeInterpreterCallItemOutputTypeImage
+
+	typStr := CodeInterpreterImageOutputType(typ)
+	image.Type = typStr
+
+	return OutputCodeInterpreterCallItemOutput{
+		CodeInterpreterImageOutput: &image,
+		Type:                       typ,
+	}
+}
+
+func CreateOutputCodeInterpreterCallItemOutputLogs(logs CodeInterpreterLogsOutput) OutputCodeInterpreterCallItemOutput {
+	typ := OutputCodeInterpreterCallItemOutputTypeLogs
+
+	typStr := CodeInterpreterLogsOutputType(typ)
+	logs.Type = typStr
+
+	return OutputCodeInterpreterCallItemOutput{
+		CodeInterpreterLogsOutput: &logs,
+		Type:                      typ,
+	}
+}
+
+func CreateOutputCodeInterpreterCallItemOutputUnknown(raw json.RawMessage) OutputCodeInterpreterCallItemOutput {
+	return OutputCodeInterpreterCallItemOutput{
+		UnknownRaw: raw,
+		Type:       OutputCodeInterpreterCallItemOutputTypeUnknown,
+	}
+}
+
+func (u OutputCodeInterpreterCallItemOutput) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u OutputCodeInterpreterCallItemOutput) IsUnknown() bool {
+	return u.Type == OutputCodeInterpreterCallItemOutputTypeUnknown
+}
+
+func (u *OutputCodeInterpreterCallItemOutput) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OutputCodeInterpreterCallItemOutput{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputCodeInterpreterCallItemOutputTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputCodeInterpreterCallItemOutputTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "file":
+		codeInterpreterFileOutput := new(CodeInterpreterFileOutput)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterFileOutput, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == file", "CodeInterpreterFileOutput", "OutputCodeInterpreterCallItemOutput", err)
+		}
+
+		u.CodeInterpreterFileOutput = codeInterpreterFileOutput
+		u.Type = OutputCodeInterpreterCallItemOutputTypeFile
+		return nil
+	case "image":
+		codeInterpreterImageOutput := new(CodeInterpreterImageOutput)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterImageOutput, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == image", "CodeInterpreterImageOutput", "OutputCodeInterpreterCallItemOutput", err)
+		}
+
+		u.CodeInterpreterImageOutput = codeInterpreterImageOutput
+		u.Type = OutputCodeInterpreterCallItemOutputTypeImage
+		return nil
+	case "logs":
+		codeInterpreterLogsOutput := new(CodeInterpreterLogsOutput)
+		if err := utils.UnmarshalJSON(data, &codeInterpreterLogsOutput, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == logs", "CodeInterpreterLogsOutput", "OutputCodeInterpreterCallItemOutput", err)
+		}
+
+		u.CodeInterpreterLogsOutput = codeInterpreterLogsOutput
+		u.Type = OutputCodeInterpreterCallItemOutputTypeLogs
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputCodeInterpreterCallItemOutputTypeUnknown
+		return nil
+	}
+
+}
+
+func (u OutputCodeInterpreterCallItemOutput) MarshalJSON() ([]byte, error) {
+	if u.CodeInterpreterLogsOutput != nil {
+		return utils.MarshalJSON(u.CodeInterpreterLogsOutput, "", true)
+	}
+
+	if u.CodeInterpreterImageOutput != nil {
+		return utils.MarshalJSON(u.CodeInterpreterImageOutput, "", true)
+	}
+
+	if u.CodeInterpreterFileOutput != nil {
+		return utils.MarshalJSON(u.CodeInterpreterFileOutput, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OutputCodeInterpreterCallItemOutput")
+}
+
+type OutputCodeInterpreterCallItemStatus string
+
+const (
+	OutputCodeInterpreterCallItemStatusInProgress   OutputCodeInterpreterCallItemStatus = "in_progress"
+	OutputCodeInterpreterCallItemStatusCompleted    OutputCodeInterpreterCallItemStatus = "completed"
+	OutputCodeInterpreterCallItemStatusIncomplete   OutputCodeInterpreterCallItemStatus = "incomplete"
+	OutputCodeInterpreterCallItemStatusInterpreting OutputCodeInterpreterCallItemStatus = "interpreting"
+	OutputCodeInterpreterCallItemStatusFailed       OutputCodeInterpreterCallItemStatus = "failed"
+)
+
+func (e OutputCodeInterpreterCallItemStatus) ToPointer() *OutputCodeInterpreterCallItemStatus {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *OutputCodeInterpreterCallItemStatus) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "in_progress", "completed", "incomplete", "interpreting", "failed":
+			return true
+		}
+	}
+	return false
+}
+
+type OutputCodeInterpreterCallItemType string
+
+const (
+	OutputCodeInterpreterCallItemTypeCodeInterpreterCall OutputCodeInterpreterCallItemType = "code_interpreter_call"
+)
+
+func (e OutputCodeInterpreterCallItemType) ToPointer() *OutputCodeInterpreterCallItemType {
+	return &e
+}
+func (e *OutputCodeInterpreterCallItemType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "code_interpreter_call":
+		*e = OutputCodeInterpreterCallItemType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputCodeInterpreterCallItemType", v)
+	}
+}
+
+// OutputCodeInterpreterCallItem - A code interpreter execution call with outputs
+type OutputCodeInterpreterCallItem struct {
+	Code                 optionalnullable.OptionalNullable[string]                                `json:"code,omitzero"`
+	ContainerID          *string                                                                  `json:"container_id,omitzero"`
+	ID                   string                                                                   `json:"id"`
+	Outputs              optionalnullable.OptionalNullable[[]OutputCodeInterpreterCallItemOutput] `json:"outputs,omitzero"`
+	Status               OutputCodeInterpreterCallItemStatus                                      `json:"status"`
+	Type                 OutputCodeInterpreterCallItemType                                        `json:"type"`
+	AdditionalProperties map[string]any                                                           `additionalProperties:"true" json:"-"`
+}
+
+func (o OutputCodeInterpreterCallItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputCodeInterpreterCallItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputCodeInterpreterCallItem) GetCode() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.Code
+}
+
+func (o *OutputCodeInterpreterCallItem) GetContainerID() *string {
+	if o == nil {
+		return nil
+	}
+	return o.ContainerID
+}
+
+func (o *OutputCodeInterpreterCallItem) GetID() string {
+	if o == nil {
+		return ""
+	}
+	return o.ID
+}
+
+func (o *OutputCodeInterpreterCallItem) GetOutputs() optionalnullable.OptionalNullable[[]OutputCodeInterpreterCallItemOutput] {
+	if o == nil {
+		return nil
+	}
+	return o.Outputs
+}
+
+func (o *OutputCodeInterpreterCallItem) GetStatus() OutputCodeInterpreterCallItemStatus {
+	if o == nil {
+		return OutputCodeInterpreterCallItemStatus("")
+	}
+	return o.Status
+}
+
+func (o *OutputCodeInterpreterCallItem) GetType() OutputCodeInterpreterCallItemType {
+	if o == nil {
+		return OutputCodeInterpreterCallItemType("")
+	}
+	return o.Type
+}
+
+func (o *OutputCodeInterpreterCallItem) GetAdditionalProperties() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.AdditionalProperties
+}

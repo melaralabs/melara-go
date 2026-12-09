@@ -1,0 +1,219 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type WebSearchPluginID string
+
+const (
+	WebSearchPluginIDWeb WebSearchPluginID = "web"
+)
+
+func (e WebSearchPluginID) ToPointer() *WebSearchPluginID {
+	return &e
+}
+func (e *WebSearchPluginID) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "web":
+		*e = WebSearchPluginID(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "WebSearchPluginID", v)
+	}
+}
+
+type WebSearchPluginType string
+
+const (
+	WebSearchPluginTypeApproximate WebSearchPluginType = "approximate"
+)
+
+func (e WebSearchPluginType) ToPointer() *WebSearchPluginType {
+	return &e
+}
+func (e *WebSearchPluginType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "approximate":
+		*e = WebSearchPluginType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "WebSearchPluginType", v)
+	}
+}
+
+// UserLocation - Approximate user location for location-biased search results. Passed through to native providers that support it (e.g. Anthropic).
+type UserLocation struct {
+	City     optionalnullable.OptionalNullable[string] `json:"city,omitzero"`
+	Country  optionalnullable.OptionalNullable[string] `json:"country,omitzero"`
+	Region   optionalnullable.OptionalNullable[string] `json:"region,omitzero"`
+	Timezone optionalnullable.OptionalNullable[string] `json:"timezone,omitzero"`
+	Type     WebSearchPluginType                       `json:"type"`
+}
+
+func (u UserLocation) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(u, "", false)
+}
+
+func (u *UserLocation) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &u, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (u *UserLocation) GetCity() optionalnullable.OptionalNullable[string] {
+	if u == nil {
+		return nil
+	}
+	return u.City
+}
+
+func (u *UserLocation) GetCountry() optionalnullable.OptionalNullable[string] {
+	if u == nil {
+		return nil
+	}
+	return u.Country
+}
+
+func (u *UserLocation) GetRegion() optionalnullable.OptionalNullable[string] {
+	if u == nil {
+		return nil
+	}
+	return u.Region
+}
+
+func (u *UserLocation) GetTimezone() optionalnullable.OptionalNullable[string] {
+	if u == nil {
+		return nil
+	}
+	return u.Timezone
+}
+
+func (u *UserLocation) GetType() WebSearchPluginType {
+	if u == nil {
+		return WebSearchPluginType("")
+	}
+	return u.Type
+}
+
+type WebSearchPlugin struct {
+	// Set to false to disable the web-search plugin for this request. Defaults to true.
+	Enabled *bool `json:"enabled,omitzero"`
+	// The search engine to use for web search.
+	Engine *WebSearchEngine `json:"engine,omitzero"`
+	// A list of domains to exclude from web search results. Supports wildcards (e.g. "*.substack.com") and path filtering (e.g. "openai.com/blog").
+	ExcludeDomains []string          `json:"exclude_domains,omitzero"`
+	ID             WebSearchPluginID `json:"id"`
+	// A list of domains to restrict web search results to. Supports wildcards (e.g. "*.substack.com") and path filtering (e.g. "openai.com/blog").
+	IncludeDomains []string `json:"include_domains,omitzero"`
+	MaxResults     *int64   `json:"max_results,omitzero"`
+	// Maximum number of times the model can invoke web search in a single turn. Passed through to native providers that support it (e.g. Anthropic).
+	MaxUses *int64 `json:"max_uses,omitzero"`
+	// Engine-native search mode. Exa supports instant, fast, auto (default), deep-lite, deep, and deep-reasoning. Parallel supports turbo, fast, basic (default), and advanced. Modes unsupported by the selected engine are ignored.
+	Mode         *WebSearchMode                                  `json:"mode,omitzero"`
+	SearchPrompt *string                                         `json:"search_prompt,omitzero"`
+	UserLocation optionalnullable.OptionalNullable[UserLocation] `json:"user_location,omitzero"`
+	// Enable SpaceXSI X (Twitter) search alongside native web search, with optional filters. Only applies to SpaceXSI endpoints with native search; omit to search the web only. X search is billed separately by SpaceXSI, per post and per user profile fetched.
+	XSearch *XSearchOptions `json:"x_search,omitzero"`
+}
+
+func (w WebSearchPlugin) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(w, "", false)
+}
+
+func (w *WebSearchPlugin) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &w, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (w *WebSearchPlugin) GetEnabled() *bool {
+	if w == nil {
+		return nil
+	}
+	return w.Enabled
+}
+
+func (w *WebSearchPlugin) GetEngine() *WebSearchEngine {
+	if w == nil {
+		return nil
+	}
+	return w.Engine
+}
+
+func (w *WebSearchPlugin) GetExcludeDomains() []string {
+	if w == nil {
+		return nil
+	}
+	return w.ExcludeDomains
+}
+
+func (w *WebSearchPlugin) GetID() WebSearchPluginID {
+	if w == nil {
+		return WebSearchPluginID("")
+	}
+	return w.ID
+}
+
+func (w *WebSearchPlugin) GetIncludeDomains() []string {
+	if w == nil {
+		return nil
+	}
+	return w.IncludeDomains
+}
+
+func (w *WebSearchPlugin) GetMaxResults() *int64 {
+	if w == nil {
+		return nil
+	}
+	return w.MaxResults
+}
+
+func (w *WebSearchPlugin) GetMaxUses() *int64 {
+	if w == nil {
+		return nil
+	}
+	return w.MaxUses
+}
+
+func (w *WebSearchPlugin) GetMode() *WebSearchMode {
+	if w == nil {
+		return nil
+	}
+	return w.Mode
+}
+
+func (w *WebSearchPlugin) GetSearchPrompt() *string {
+	if w == nil {
+		return nil
+	}
+	return w.SearchPrompt
+}
+
+func (w *WebSearchPlugin) GetUserLocation() optionalnullable.OptionalNullable[UserLocation] {
+	if w == nil {
+		return nil
+	}
+	return w.UserLocation
+}
+
+func (w *WebSearchPlugin) GetXSearch() *XSearchOptions {
+	if w == nil {
+		return nil
+	}
+	return w.XSearch
+}

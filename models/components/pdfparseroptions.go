@@ -1,0 +1,29 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+// PDFParserOptions - Options for PDF parsing.
+type PDFParserOptions struct {
+	// The engine to use for parsing PDF files. "pdf-text" is deprecated and automatically redirected to "cloudflare-ai".
+	Engine *PDFParserEngine `json:"engine,omitzero"`
+}
+
+func (p PDFParserOptions) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(p, "", false)
+}
+
+func (p *PDFParserOptions) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &p, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (p *PDFParserOptions) GetEngine() *PDFParserEngine {
+	if p == nil {
+		return nil
+	}
+	return p.Engine
+}

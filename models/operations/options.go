@@ -1,0 +1,132 @@
+package operations
+
+import (
+	"errors"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/retry"
+	"time"
+)
+
+var ErrUnsupportedOption = errors.New(locales.UnsupportedOption)
+
+const (
+	SupportedOptionRetries              = "retries"
+	SupportedOptionTimeout              = "timeout"
+	SupportedOptionAcceptHeaderOverride = "acceptHeaderOverride"
+	SupportedOptionURLOverride          = "urlOverride"
+	SupportedOptionIncludeMetadata      = "includeMetadata"
+)
+
+type AcceptHeaderEnum string
+
+const (
+	AcceptHeaderEnumApplicationJson        AcceptHeaderEnum = "application/json"
+	AcceptHeaderEnumAudioWildcard          AcceptHeaderEnum = "audio/*"
+	AcceptHeaderEnumTextEventStream        AcceptHeaderEnum = "text/event-stream"
+	AcceptHeaderEnumApplicationOctetStream AcceptHeaderEnum = "application/octet-stream"
+	AcceptHeaderEnumVideoMp4               AcceptHeaderEnum = "video/mp4"
+)
+
+func (e AcceptHeaderEnum) ToPointer() *AcceptHeaderEnum {
+	return &e
+}
+
+type Options struct {
+	ServerURL            *string
+	Retries              *retry.Config
+	Timeout              *time.Duration
+	AcceptHeaderOverride *AcceptHeaderEnum
+	URLOverride          *string
+	SetHeaders           map[string]string
+	IncludeMetadata      *bool
+}
+
+type Option func(*Options, ...string) error
+
+// WithServerURL allows providing an alternative server URL.
+func WithServerURL(serverURL string) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		opts.ServerURL = &serverURL
+		return nil
+	}
+}
+
+// WithTemplatedServerURL allows providing an alternative server URL with templated parameters.
+func WithTemplatedServerURL(serverURL string, params map[string]string) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if params != nil {
+			serverURL = utils.ReplaceParameters(serverURL, params)
+		}
+
+		opts.ServerURL = &serverURL
+		return nil
+	}
+}
+
+// WithRetries allows customizing the default retry configuration.
+func WithRetries(config retry.Config) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if !utils.Contains(supportedOptions, SupportedOptionRetries) {
+			return ErrUnsupportedOption
+		}
+
+		opts.Retries = &config
+		return nil
+	}
+}
+
+// WithOperationTimeout allows setting the request timeout applied for an operation.
+func WithOperationTimeout(timeout time.Duration) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if !utils.Contains(supportedOptions, SupportedOptionTimeout) {
+			return ErrUnsupportedOption
+		}
+
+		opts.Timeout = &timeout
+		return nil
+	}
+}
+
+func WithAcceptHeaderOverride(acceptHeaderOverride AcceptHeaderEnum) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if !utils.Contains(supportedOptions, SupportedOptionAcceptHeaderOverride) {
+			return ErrUnsupportedOption
+		}
+
+		opts.AcceptHeaderOverride = &acceptHeaderOverride
+		return nil
+	}
+}
+
+// WithURLOverride allows overriding the URL.
+func WithURLOverride(urlOverride string) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if !utils.Contains(supportedOptions, SupportedOptionURLOverride) {
+			return ErrUnsupportedOption
+		}
+
+		opts.URLOverride = &urlOverride
+		return nil
+	}
+}
+
+// WithSetHeaders takes a map of headers that will applied to a request. If the
+// request contains headers that are in the map then they will be overwritten.
+func WithSetHeaders(hdrs map[string]string) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		opts.SetHeaders = hdrs
+		return nil
+	}
+}
+
+// WithIncludeMetadata controls the include_metadata query parameter on Models.List.
+func WithIncludeMetadata(include bool) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if !utils.Contains(supportedOptions, SupportedOptionIncludeMetadata) {
+			return ErrUnsupportedOption
+		}
+		opts.IncludeMetadata = &include
+		return nil
+	}
+}

@@ -1,0 +1,50 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+)
+
+type AnthropicCacheControlDirectiveType string
+
+const (
+	AnthropicCacheControlDirectiveTypeEphemeral AnthropicCacheControlDirectiveType = "ephemeral"
+)
+
+func (e AnthropicCacheControlDirectiveType) ToPointer() *AnthropicCacheControlDirectiveType {
+	return &e
+}
+func (e *AnthropicCacheControlDirectiveType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "ephemeral":
+		*e = AnthropicCacheControlDirectiveType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "AnthropicCacheControlDirectiveType", v)
+	}
+}
+
+// AnthropicCacheControlDirective - Enable automatic prompt caching. When set at the top level, the system automatically applies cache breakpoints to the last cacheable block in the request. When set on an individual content block, it marks an explicit cache breakpoint; block-level markers also work on OpenAI models that support explicit prompt caching — Melara converts them to the provider's native format.
+type AnthropicCacheControlDirective struct {
+	TTL  *AnthropicCacheControlTTL          `json:"ttl,omitzero"`
+	Type AnthropicCacheControlDirectiveType `json:"type"`
+}
+
+func (a *AnthropicCacheControlDirective) GetTTL() *AnthropicCacheControlTTL {
+	if a == nil {
+		return nil
+	}
+	return a.TTL
+}
+
+func (a *AnthropicCacheControlDirective) GetType() AnthropicCacheControlDirectiveType {
+	if a == nil {
+		return AnthropicCacheControlDirectiveType("")
+	}
+	return a.Type
+}

@@ -1,0 +1,62 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type StopServerToolsWhenMaxTokensUsedType string
+
+const (
+	StopServerToolsWhenMaxTokensUsedTypeMaxTokensUsed StopServerToolsWhenMaxTokensUsedType = "max_tokens_used"
+)
+
+func (e StopServerToolsWhenMaxTokensUsedType) ToPointer() *StopServerToolsWhenMaxTokensUsedType {
+	return &e
+}
+func (e *StopServerToolsWhenMaxTokensUsedType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "max_tokens_used":
+		*e = StopServerToolsWhenMaxTokensUsedType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "StopServerToolsWhenMaxTokensUsedType", v)
+	}
+}
+
+// StopServerToolsWhenMaxTokensUsed - Stop once cumulative token usage across the loop exceeds this threshold.
+type StopServerToolsWhenMaxTokensUsed struct {
+	MaxTokens int64                                `json:"max_tokens"`
+	Type      StopServerToolsWhenMaxTokensUsedType `json:"type"`
+}
+
+func (s StopServerToolsWhenMaxTokensUsed) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(s, "", false)
+}
+
+func (s *StopServerToolsWhenMaxTokensUsed) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &s, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *StopServerToolsWhenMaxTokensUsed) GetMaxTokens() int64 {
+	if s == nil {
+		return 0
+	}
+	return s.MaxTokens
+}
+
+func (s *StopServerToolsWhenMaxTokensUsed) GetType() StopServerToolsWhenMaxTokensUsedType {
+	if s == nil {
+		return StopServerToolsWhenMaxTokensUsedType("")
+	}
+	return s.Type
+}

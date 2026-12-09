@@ -1,0 +1,105 @@
+package operations
+
+import (
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/models/components"
+	"github.com/melaralabs/melara-go/types/stream"
+)
+
+type CreateImagesResponseType string
+
+const (
+	CreateImagesResponseTypeImageGenerationResponse CreateImagesResponseType = "ImageGenerationResponse"
+	CreateImagesResponseTypeEventStream             CreateImagesResponseType = "event-stream"
+)
+
+type CreateImagesResponse struct {
+	ImageGenerationResponse *components.ImageGenerationResponse                    `queryParam:"inline" union:"member"`
+	EventStream             *stream.EventStream[components.ImageStreamingResponse] `queryParam:"inline" union:"member"`
+
+	Type CreateImagesResponseType
+}
+
+func CreateCreateImagesResponseImageGenerationResponse(imageGenerationResponse components.ImageGenerationResponse) CreateImagesResponse {
+	typ := CreateImagesResponseTypeImageGenerationResponse
+
+	return CreateImagesResponse{
+		ImageGenerationResponse: &imageGenerationResponse,
+		Type:                    typ,
+	}
+}
+
+func CreateCreateImagesResponseEventStream(eventStream *stream.EventStream[components.ImageStreamingResponse]) CreateImagesResponse {
+	typ := CreateImagesResponseTypeEventStream
+
+	return CreateImagesResponse{
+		EventStream: eventStream,
+		Type:        typ,
+	}
+}
+
+func (u *CreateImagesResponse) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = CreateImagesResponse{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var imageGenerationResponse components.ImageGenerationResponse = components.ImageGenerationResponse{}
+	if err := utils.UnmarshalJSON(data, &imageGenerationResponse, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  CreateImagesResponseTypeImageGenerationResponse,
+			Value: &imageGenerationResponse,
+		})
+	}
+
+	var eventStream *stream.EventStream[components.ImageStreamingResponse] = &stream.EventStream[components.ImageStreamingResponse]{}
+	if err := utils.UnmarshalJSON(data, &eventStream, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  CreateImagesResponseTypeEventStream,
+			Value: eventStream,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "CreateImagesResponse")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "CreateImagesResponse")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(CreateImagesResponseType)
+	switch best.Type {
+	case CreateImagesResponseTypeImageGenerationResponse:
+		u.ImageGenerationResponse = best.Value.(*components.ImageGenerationResponse)
+		return nil
+	case CreateImagesResponseTypeEventStream:
+		u.EventStream = best.Value.(*stream.EventStream[components.ImageStreamingResponse])
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "CreateImagesResponse")
+}
+
+func (u CreateImagesResponse) MarshalJSON() ([]byte, error) {
+	if u.ImageGenerationResponse != nil {
+		return utils.MarshalJSON(u.ImageGenerationResponse, "", true)
+	}
+
+	if u.EventStream != nil {
+		return utils.MarshalJSON(u.EventStream, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "CreateImagesResponse")
+}

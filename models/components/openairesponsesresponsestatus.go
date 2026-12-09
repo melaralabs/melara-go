@@ -1,0 +1,27 @@
+package components
+
+type OpenAIResponsesResponseStatus string
+
+const (
+	OpenAIResponsesResponseStatusCompleted  OpenAIResponsesResponseStatus = "completed"
+	OpenAIResponsesResponseStatusIncomplete OpenAIResponsesResponseStatus = "incomplete"
+	OpenAIResponsesResponseStatusInProgress OpenAIResponsesResponseStatus = "in_progress"
+	OpenAIResponsesResponseStatusFailed     OpenAIResponsesResponseStatus = "failed"
+	OpenAIResponsesResponseStatusCancelled  OpenAIResponsesResponseStatus = "cancelled"
+	OpenAIResponsesResponseStatusQueued     OpenAIResponsesResponseStatus = "queued"
+)
+
+func (e OpenAIResponsesResponseStatus) ToPointer() *OpenAIResponsesResponseStatus {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *OpenAIResponsesResponseStatus) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "completed", "incomplete", "in_progress", "failed", "cancelled", "queued":
+			return true
+		}
+	}
+	return false
+}

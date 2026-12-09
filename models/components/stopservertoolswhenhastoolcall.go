@@ -1,0 +1,62 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type StopServerToolsWhenHasToolCallType string
+
+const (
+	StopServerToolsWhenHasToolCallTypeHasToolCall StopServerToolsWhenHasToolCallType = "has_tool_call"
+)
+
+func (e StopServerToolsWhenHasToolCallType) ToPointer() *StopServerToolsWhenHasToolCallType {
+	return &e
+}
+func (e *StopServerToolsWhenHasToolCallType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "has_tool_call":
+		*e = StopServerToolsWhenHasToolCallType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "StopServerToolsWhenHasToolCallType", v)
+	}
+}
+
+// StopServerToolsWhenHasToolCall - Stop after a tool with this name has been called.
+type StopServerToolsWhenHasToolCall struct {
+	ToolName string                             `json:"tool_name"`
+	Type     StopServerToolsWhenHasToolCallType `json:"type"`
+}
+
+func (s StopServerToolsWhenHasToolCall) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(s, "", false)
+}
+
+func (s *StopServerToolsWhenHasToolCall) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &s, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *StopServerToolsWhenHasToolCall) GetToolName() string {
+	if s == nil {
+		return ""
+	}
+	return s.ToolName
+}
+
+func (s *StopServerToolsWhenHasToolCall) GetType() StopServerToolsWhenHasToolCallType {
+	if s == nil {
+		return StopServerToolsWhenHasToolCallType("")
+	}
+	return s.Type
+}

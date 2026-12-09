@@ -1,0 +1,185 @@
+package operations
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type CreateAudioTranscriptionsMultipartFile struct {
+	FileName    string  `multipartForm:"name=fileName"`
+	ContentType *string `multipartForm:"name=contentType"`
+	// This field accepts []byte data or io.Reader implementations, such as *os.File.
+	Content any `multipartForm:"content"`
+}
+
+func (c *CreateAudioTranscriptionsMultipartFile) GetFileName() string {
+	if c == nil {
+		return ""
+	}
+	return c.FileName
+}
+
+func (c *CreateAudioTranscriptionsMultipartFile) GetContent() any {
+	if c == nil {
+		return nil
+	}
+	return c.Content
+}
+
+// ResponseFormat - The response format. "json" (default) returns { text, usage }; "verbose_json" additionally returns task, language, duration, and segment-level timestamps (OpenAI-compatible providers only).
+type ResponseFormat string
+
+const (
+	ResponseFormatJSON        ResponseFormat = "json"
+	ResponseFormatVerboseJSON ResponseFormat = "verbose_json"
+)
+
+func (e ResponseFormat) ToPointer() *ResponseFormat {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ResponseFormat) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "json", "verbose_json":
+			return true
+		}
+	}
+	return false
+}
+
+type TimestampGranularities string
+
+const (
+	TimestampGranularitiesWord    TimestampGranularities = "word"
+	TimestampGranularitiesSegment TimestampGranularities = "segment"
+)
+
+func (e TimestampGranularities) ToPointer() *TimestampGranularities {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *TimestampGranularities) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "word", "segment":
+			return true
+		}
+	}
+	return false
+}
+
+type CreateAudioTranscriptionsMultipartRequest struct {
+	Guardrails []string `multipartForm:"name=guardrails[]"`
+	// Label each word with the speaker who said it (words[].speaker, words[].speaker_label). Requires response_format "verbose_json" (400 otherwise); word timestamps are included even when timestamp_granularities[] omits "word". Only supported by some providers; 400 when the selected model cannot diarize.
+	Diarize *bool `multipartForm:"name=diarize"`
+	// The audio file to transcribe. The format is derived from the filename extension or the file part content type. Max 25 MB; send larger files as base64 JSON via input_audio, or by URL via source_url. Exactly one of file or source_url is required.
+	File *CreateAudioTranscriptionsMultipartFile `multipartForm:"file,name=file"`
+	// Domain terms, names, or phrases to bias recognition toward; repeat the part once per term (keyterms=... is also accepted). Only supported by some providers; 400 when the selected model cannot use keyterms.
+	Keyterms []string `multipartForm:"name=keyterms[]"`
+	// The language of the input audio (ISO-639-1).
+	Language *string `multipartForm:"name=language"`
+	// The model to use for transcription.
+	Model string `multipartForm:"name=model"`
+	// The response format. "json" (default) returns { text, usage }; "verbose_json" additionally returns task, language, duration, and segment-level timestamps (OpenAI-compatible providers only).
+	ResponseFormat *ResponseFormat `multipartForm:"name=response_format"`
+	// A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent to the provider. If provided in both the request body and the x-session-id header, the body value takes precedence.
+	SessionID *string `multipartForm:"name=session_id"`
+	// The sampling temperature.
+	Temperature *float64 `multipartForm:"name=temperature"`
+	// Timestamp detail levels to include when response_format is "verbose_json". "word" additionally returns word-level timestamps in the words array.
+	TimestampGranularities []TimestampGranularities `multipartForm:"name=timestamp_granularities[]"`
+	// JSON-encoded trace metadata object (trace_id, trace_name, span_name, generation_name, parent_span_id and custom keys) attached to the Broadcast trace. Must decode to a JSON object.
+	Trace *string `multipartForm:"name=trace"`
+	// A unique identifier representing your end-user. Forwarded to Broadcast and private logging as the end-user id; never sent to the provider.
+	User *string `multipartForm:"name=user"`
+}
+
+func (c CreateAudioTranscriptionsMultipartRequest) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetDiarize() *bool {
+	if c == nil {
+		return nil
+	}
+	return c.Diarize
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetFile() *CreateAudioTranscriptionsMultipartFile {
+	if c == nil {
+		return nil
+	}
+	return c.File
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetKeyterms() []string {
+	if c == nil {
+		return nil
+	}
+	return c.Keyterms
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetLanguage() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Language
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetModel() string {
+	if c == nil {
+		return ""
+	}
+	return c.Model
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetResponseFormat() *ResponseFormat {
+	if c == nil {
+		return nil
+	}
+	return c.ResponseFormat
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetSessionID() *string {
+	if c == nil {
+		return nil
+	}
+	return c.SessionID
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetTemperature() *float64 {
+	if c == nil {
+		return nil
+	}
+	return c.Temperature
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetTimestampGranularities() []TimestampGranularities {
+	if c == nil {
+		return nil
+	}
+	return c.TimestampGranularities
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetTrace() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Trace
+}
+
+func (c *CreateAudioTranscriptionsMultipartRequest) GetUser() *string {
+	if c == nil {
+		return nil
+	}
+	return c.User
+}

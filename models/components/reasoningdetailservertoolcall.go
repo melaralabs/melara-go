@@ -1,0 +1,111 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type ReasoningDetailServerToolCallType string
+
+const (
+	ReasoningDetailServerToolCallTypeReasoningServerToolCall ReasoningDetailServerToolCallType = "reasoning.server_tool_call"
+)
+
+func (e ReasoningDetailServerToolCallType) ToPointer() *ReasoningDetailServerToolCallType {
+	return &e
+}
+func (e *ReasoningDetailServerToolCallType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "reasoning.server_tool_call":
+		*e = ReasoningDetailServerToolCallType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ReasoningDetailServerToolCallType", v)
+	}
+}
+
+// ReasoningDetailServerToolCall - Record of an Melara server-tool invocation (e.g. melara:fusion), carried in reasoning_details so a prior tool call can be rehydrated into a later turn of the same conversation.
+type ReasoningDetailServerToolCall struct {
+	Arguments  string                                             `json:"arguments"`
+	Format     optionalnullable.OptionalNullable[ReasoningFormat] `json:"format,omitzero"`
+	ID         optionalnullable.OptionalNullable[string]          `json:"id,omitzero"`
+	Index      *int64                                             `json:"index,omitzero"`
+	Result     string                                             `json:"result"`
+	ToolCallID optionalnullable.OptionalNullable[string]          `json:"tool_call_id,omitzero"`
+	ToolName   string                                             `json:"tool_name"`
+	Type       ReasoningDetailServerToolCallType                  `json:"type"`
+}
+
+func (r ReasoningDetailServerToolCall) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(r, "", false)
+}
+
+func (r *ReasoningDetailServerToolCall) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &r, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *ReasoningDetailServerToolCall) GetArguments() string {
+	if r == nil {
+		return ""
+	}
+	return r.Arguments
+}
+
+func (r *ReasoningDetailServerToolCall) GetFormat() optionalnullable.OptionalNullable[ReasoningFormat] {
+	if r == nil {
+		return nil
+	}
+	return r.Format
+}
+
+func (r *ReasoningDetailServerToolCall) GetID() optionalnullable.OptionalNullable[string] {
+	if r == nil {
+		return nil
+	}
+	return r.ID
+}
+
+func (r *ReasoningDetailServerToolCall) GetIndex() *int64 {
+	if r == nil {
+		return nil
+	}
+	return r.Index
+}
+
+func (r *ReasoningDetailServerToolCall) GetResult() string {
+	if r == nil {
+		return ""
+	}
+	return r.Result
+}
+
+func (r *ReasoningDetailServerToolCall) GetToolCallID() optionalnullable.OptionalNullable[string] {
+	if r == nil {
+		return nil
+	}
+	return r.ToolCallID
+}
+
+func (r *ReasoningDetailServerToolCall) GetToolName() string {
+	if r == nil {
+		return ""
+	}
+	return r.ToolName
+}
+
+func (r *ReasoningDetailServerToolCall) GetType() ReasoningDetailServerToolCallType {
+	if r == nil {
+		return ReasoningDetailServerToolCallType("")
+	}
+	return r.Type
+}

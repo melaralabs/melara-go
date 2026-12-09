@@ -1,0 +1,71 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type StreamEventsResponseCompletedType string
+
+const (
+	StreamEventsResponseCompletedTypeResponseCompleted StreamEventsResponseCompletedType = "response.completed"
+)
+
+func (e StreamEventsResponseCompletedType) ToPointer() *StreamEventsResponseCompletedType {
+	return &e
+}
+func (e *StreamEventsResponseCompletedType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.completed":
+		*e = StreamEventsResponseCompletedType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "StreamEventsResponseCompletedType", v)
+	}
+}
+
+// StreamEventsResponseCompleted - Event emitted when a response has completed successfully
+type StreamEventsResponseCompleted struct {
+	// Complete non-streaming response from the Responses API
+	Response       OpenResponsesResult               `json:"response"`
+	SequenceNumber int64                             `json:"sequence_number"`
+	Type           StreamEventsResponseCompletedType `json:"type"`
+}
+
+func (s StreamEventsResponseCompleted) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(s, "", false)
+}
+
+func (s *StreamEventsResponseCompleted) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &s, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *StreamEventsResponseCompleted) GetResponse() OpenResponsesResult {
+	if s == nil {
+		return OpenResponsesResult{}
+	}
+	return s.Response
+}
+
+func (s *StreamEventsResponseCompleted) GetSequenceNumber() int64 {
+	if s == nil {
+		return 0
+	}
+	return s.SequenceNumber
+}
+
+func (s *StreamEventsResponseCompleted) GetType() StreamEventsResponseCompletedType {
+	if s == nil {
+		return StreamEventsResponseCompletedType("")
+	}
+	return s.Type
+}

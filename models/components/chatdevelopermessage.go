@@ -1,0 +1,179 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type ChatDeveloperMessageContentType string
+
+const (
+	ChatDeveloperMessageContentTypeStr                    ChatDeveloperMessageContentType = "str"
+	ChatDeveloperMessageContentTypeArrayOfChatContentText ChatDeveloperMessageContentType = "arrayOfChatContentText"
+)
+
+// ChatDeveloperMessageContent - Developer message content
+type ChatDeveloperMessageContent struct {
+	Str                    *string           `queryParam:"inline" union:"member"`
+	ArrayOfChatContentText []ChatContentText `queryParam:"inline" union:"member"`
+
+	Type ChatDeveloperMessageContentType
+}
+
+func CreateChatDeveloperMessageContentStr(str string) ChatDeveloperMessageContent {
+	typ := ChatDeveloperMessageContentTypeStr
+
+	return ChatDeveloperMessageContent{
+		Str:  &str,
+		Type: typ,
+	}
+}
+
+func CreateChatDeveloperMessageContentArrayOfChatContentText(arrayOfChatContentText []ChatContentText) ChatDeveloperMessageContent {
+	typ := ChatDeveloperMessageContentTypeArrayOfChatContentText
+
+	return ChatDeveloperMessageContent{
+		ArrayOfChatContentText: arrayOfChatContentText,
+		Type:                   typ,
+	}
+}
+
+func (u *ChatDeveloperMessageContent) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ChatDeveloperMessageContent{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var str string = ""
+	if err := utils.UnmarshalJSON(data, &str, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  ChatDeveloperMessageContentTypeStr,
+			Value: &str,
+		})
+	}
+
+	var arrayOfChatContentText []ChatContentText = []ChatContentText{}
+	if err := utils.UnmarshalJSON(data, &arrayOfChatContentText, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  ChatDeveloperMessageContentTypeArrayOfChatContentText,
+			Value: arrayOfChatContentText,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatDeveloperMessageContent")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatDeveloperMessageContent")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(ChatDeveloperMessageContentType)
+	switch best.Type {
+	case ChatDeveloperMessageContentTypeStr:
+		u.Str = best.Value.(*string)
+		return nil
+	case ChatDeveloperMessageContentTypeArrayOfChatContentText:
+		u.ArrayOfChatContentText = best.Value.([]ChatContentText)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatDeveloperMessageContent")
+}
+
+func (u ChatDeveloperMessageContent) MarshalJSON() ([]byte, error) {
+	if u.Str != nil {
+		return utils.MarshalJSON(u.Str, "", true)
+	}
+
+	if u.ArrayOfChatContentText != nil {
+		return utils.MarshalJSON(u.ArrayOfChatContentText, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ChatDeveloperMessageContent")
+}
+
+type ChatDeveloperMessageRole string
+
+const (
+	ChatDeveloperMessageRoleDeveloper ChatDeveloperMessageRole = "developer"
+)
+
+func (e ChatDeveloperMessageRole) ToPointer() *ChatDeveloperMessageRole {
+	return &e
+}
+func (e *ChatDeveloperMessageRole) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "developer":
+		*e = ChatDeveloperMessageRole(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ChatDeveloperMessageRole", v)
+	}
+}
+
+// ChatDeveloperMessage - Developer message
+type ChatDeveloperMessage struct {
+	// Melara extension. Same as the system message `configuration_update`: changes reasoning effort from this point in the conversation onward without invalidating the prompt cache for the preceding turns.
+	ConfigurationUpdate optionalnullable.OptionalNullable[ConfigurationUpdate] `json:"configuration_update,omitzero"`
+	// Developer message content
+	Content ChatDeveloperMessageContent `json:"content"`
+	// Optional name for the developer message
+	Name *string                  `json:"name,omitzero"`
+	Role ChatDeveloperMessageRole `json:"role"`
+}
+
+func (c ChatDeveloperMessage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatDeveloperMessage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatDeveloperMessage) GetConfigurationUpdate() optionalnullable.OptionalNullable[ConfigurationUpdate] {
+	if c == nil {
+		return nil
+	}
+	return c.ConfigurationUpdate
+}
+
+func (c *ChatDeveloperMessage) GetContent() ChatDeveloperMessageContent {
+	if c == nil {
+		return ChatDeveloperMessageContent{}
+	}
+	return c.Content
+}
+
+func (c *ChatDeveloperMessage) GetName() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Name
+}
+
+func (c *ChatDeveloperMessage) GetRole() ChatDeveloperMessageRole {
+	if c == nil {
+		return ChatDeveloperMessageRole("")
+	}
+	return c.Role
+}

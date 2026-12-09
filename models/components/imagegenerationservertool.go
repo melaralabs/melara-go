@@ -1,0 +1,279 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type ImageGenerationServerToolBackground string
+
+const (
+	ImageGenerationServerToolBackgroundTransparent ImageGenerationServerToolBackground = "transparent"
+	ImageGenerationServerToolBackgroundOpaque      ImageGenerationServerToolBackground = "opaque"
+	ImageGenerationServerToolBackgroundAuto        ImageGenerationServerToolBackground = "auto"
+)
+
+func (e ImageGenerationServerToolBackground) ToPointer() *ImageGenerationServerToolBackground {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationServerToolBackground) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "transparent", "opaque", "auto":
+			return true
+		}
+	}
+	return false
+}
+
+type InputFidelity string
+
+const (
+	InputFidelityHigh InputFidelity = "high"
+	InputFidelityLow  InputFidelity = "low"
+)
+
+func (e InputFidelity) ToPointer() *InputFidelity {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *InputFidelity) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "high", "low":
+			return true
+		}
+	}
+	return false
+}
+
+type InputImageMask struct {
+	FileID   *string `json:"file_id,omitzero"`
+	ImageURL *string `json:"image_url,omitzero"`
+}
+
+func (i InputImageMask) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *InputImageMask) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *InputImageMask) GetFileID() *string {
+	if i == nil {
+		return nil
+	}
+	return i.FileID
+}
+
+func (i *InputImageMask) GetImageURL() *string {
+	if i == nil {
+		return nil
+	}
+	return i.ImageURL
+}
+
+type Moderation string
+
+const (
+	ModerationAuto Moderation = "auto"
+	ModerationLow  Moderation = "low"
+)
+
+func (e Moderation) ToPointer() *Moderation {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *Moderation) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "low":
+			return true
+		}
+	}
+	return false
+}
+
+type ImageGenerationServerToolOutputFormat string
+
+const (
+	ImageGenerationServerToolOutputFormatPng  ImageGenerationServerToolOutputFormat = "png"
+	ImageGenerationServerToolOutputFormatWebp ImageGenerationServerToolOutputFormat = "webp"
+	ImageGenerationServerToolOutputFormatJpeg ImageGenerationServerToolOutputFormat = "jpeg"
+)
+
+func (e ImageGenerationServerToolOutputFormat) ToPointer() *ImageGenerationServerToolOutputFormat {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationServerToolOutputFormat) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "png", "webp", "jpeg":
+			return true
+		}
+	}
+	return false
+}
+
+type ImageGenerationServerToolQuality string
+
+const (
+	ImageGenerationServerToolQualityLow    ImageGenerationServerToolQuality = "low"
+	ImageGenerationServerToolQualityMedium ImageGenerationServerToolQuality = "medium"
+	ImageGenerationServerToolQualityHigh   ImageGenerationServerToolQuality = "high"
+	ImageGenerationServerToolQualityAuto   ImageGenerationServerToolQuality = "auto"
+)
+
+func (e ImageGenerationServerToolQuality) ToPointer() *ImageGenerationServerToolQuality {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationServerToolQuality) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "low", "medium", "high", "auto":
+			return true
+		}
+	}
+	return false
+}
+
+type ImageGenerationServerToolType string
+
+const (
+	ImageGenerationServerToolTypeImageGeneration ImageGenerationServerToolType = "image_generation"
+)
+
+func (e ImageGenerationServerToolType) ToPointer() *ImageGenerationServerToolType {
+	return &e
+}
+func (e *ImageGenerationServerToolType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "image_generation":
+		*e = ImageGenerationServerToolType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ImageGenerationServerToolType", v)
+	}
+}
+
+// ImageGenerationServerTool - Image generation tool configuration
+type ImageGenerationServerTool struct {
+	Background        *ImageGenerationServerToolBackground             `json:"background,omitzero"`
+	InputFidelity     optionalnullable.OptionalNullable[InputFidelity] `json:"input_fidelity,omitzero"`
+	InputImageMask    *InputImageMask                                  `json:"input_image_mask,omitzero"`
+	Model             *string                                          `json:"model,omitzero"`
+	Moderation        *Moderation                                      `json:"moderation,omitzero"`
+	OutputCompression *int64                                           `json:"output_compression,omitzero"`
+	OutputFormat      *ImageGenerationServerToolOutputFormat           `json:"output_format,omitzero"`
+	PartialImages     *int64                                           `json:"partial_images,omitzero"`
+	Quality           *ImageGenerationServerToolQuality                `json:"quality,omitzero"`
+	Size              *string                                          `json:"size,omitzero"`
+	Type              ImageGenerationServerToolType                    `json:"type"`
+}
+
+func (i ImageGenerationServerTool) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *ImageGenerationServerTool) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *ImageGenerationServerTool) GetBackground() *ImageGenerationServerToolBackground {
+	if i == nil {
+		return nil
+	}
+	return i.Background
+}
+
+func (i *ImageGenerationServerTool) GetInputFidelity() optionalnullable.OptionalNullable[InputFidelity] {
+	if i == nil {
+		return nil
+	}
+	return i.InputFidelity
+}
+
+func (i *ImageGenerationServerTool) GetInputImageMask() *InputImageMask {
+	if i == nil {
+		return nil
+	}
+	return i.InputImageMask
+}
+
+func (i *ImageGenerationServerTool) GetModel() *string {
+	if i == nil {
+		return nil
+	}
+	return i.Model
+}
+
+func (i *ImageGenerationServerTool) GetModeration() *Moderation {
+	if i == nil {
+		return nil
+	}
+	return i.Moderation
+}
+
+func (i *ImageGenerationServerTool) GetOutputCompression() *int64 {
+	if i == nil {
+		return nil
+	}
+	return i.OutputCompression
+}
+
+func (i *ImageGenerationServerTool) GetOutputFormat() *ImageGenerationServerToolOutputFormat {
+	if i == nil {
+		return nil
+	}
+	return i.OutputFormat
+}
+
+func (i *ImageGenerationServerTool) GetPartialImages() *int64 {
+	if i == nil {
+		return nil
+	}
+	return i.PartialImages
+}
+
+func (i *ImageGenerationServerTool) GetQuality() *ImageGenerationServerToolQuality {
+	if i == nil {
+		return nil
+	}
+	return i.Quality
+}
+
+func (i *ImageGenerationServerTool) GetSize() *string {
+	if i == nil {
+		return nil
+	}
+	return i.Size
+}
+
+func (i *ImageGenerationServerTool) GetType() ImageGenerationServerToolType {
+	if i == nil {
+		return ImageGenerationServerToolType("")
+	}
+	return i.Type
+}

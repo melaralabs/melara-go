@@ -1,0 +1,62 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type DeferredRegexSearchType string
+
+const (
+	DeferredRegexSearchTypeRegex DeferredRegexSearchType = "regex"
+)
+
+func (e DeferredRegexSearchType) ToPointer() *DeferredRegexSearchType {
+	return &e
+}
+func (e *DeferredRegexSearchType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "regex":
+		*e = DeferredRegexSearchType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "DeferredRegexSearchType", v)
+	}
+}
+
+// DeferredRegexSearch - Versioned safe-regex retrieval over supplied tool definitions.
+type DeferredRegexSearch struct {
+	MaxResults *int64                  `json:"max_results,omitzero"`
+	Type       DeferredRegexSearchType `json:"type"`
+}
+
+func (d DeferredRegexSearch) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(d, "", false)
+}
+
+func (d *DeferredRegexSearch) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &d, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (d *DeferredRegexSearch) GetMaxResults() *int64 {
+	if d == nil {
+		return nil
+	}
+	return d.MaxResults
+}
+
+func (d *DeferredRegexSearch) GetType() DeferredRegexSearchType {
+	if d == nil {
+		return DeferredRegexSearchType("")
+	}
+	return d.Type
+}

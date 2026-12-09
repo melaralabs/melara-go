@@ -1,0 +1,444 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type OutputWebSearchCallItemTypeFindInPage string
+
+const (
+	OutputWebSearchCallItemTypeFindInPageFindInPage OutputWebSearchCallItemTypeFindInPage = "find_in_page"
+)
+
+func (e OutputWebSearchCallItemTypeFindInPage) ToPointer() *OutputWebSearchCallItemTypeFindInPage {
+	return &e
+}
+func (e *OutputWebSearchCallItemTypeFindInPage) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "find_in_page":
+		*e = OutputWebSearchCallItemTypeFindInPage(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputWebSearchCallItemTypeFindInPage", v)
+	}
+}
+
+type OutputWebSearchCallItemActionFindInPage struct {
+	Pattern string                                `json:"pattern"`
+	Type    OutputWebSearchCallItemTypeFindInPage `json:"type"`
+	URL     string                                `json:"url"`
+}
+
+func (o OutputWebSearchCallItemActionFindInPage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputWebSearchCallItemActionFindInPage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItemActionFindInPage) GetPattern() string {
+	if o == nil {
+		return ""
+	}
+	return o.Pattern
+}
+
+func (o *OutputWebSearchCallItemActionFindInPage) GetType() OutputWebSearchCallItemTypeFindInPage {
+	if o == nil {
+		return OutputWebSearchCallItemTypeFindInPage("")
+	}
+	return o.Type
+}
+
+func (o *OutputWebSearchCallItemActionFindInPage) GetURL() string {
+	if o == nil {
+		return ""
+	}
+	return o.URL
+}
+
+type OutputWebSearchCallItemTypeOpenPage string
+
+const (
+	OutputWebSearchCallItemTypeOpenPageOpenPage OutputWebSearchCallItemTypeOpenPage = "open_page"
+)
+
+func (e OutputWebSearchCallItemTypeOpenPage) ToPointer() *OutputWebSearchCallItemTypeOpenPage {
+	return &e
+}
+func (e *OutputWebSearchCallItemTypeOpenPage) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "open_page":
+		*e = OutputWebSearchCallItemTypeOpenPage(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputWebSearchCallItemTypeOpenPage", v)
+	}
+}
+
+type OutputWebSearchCallItemActionOpenPage struct {
+	Type OutputWebSearchCallItemTypeOpenPage       `json:"type"`
+	URL  optionalnullable.OptionalNullable[string] `json:"url,omitzero"`
+}
+
+func (o OutputWebSearchCallItemActionOpenPage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputWebSearchCallItemActionOpenPage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItemActionOpenPage) GetType() OutputWebSearchCallItemTypeOpenPage {
+	if o == nil {
+		return OutputWebSearchCallItemTypeOpenPage("")
+	}
+	return o.Type
+}
+
+func (o *OutputWebSearchCallItemActionOpenPage) GetURL() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.URL
+}
+
+type OutputWebSearchCallItemTypeSearch string
+
+const (
+	OutputWebSearchCallItemTypeSearchSearch OutputWebSearchCallItemTypeSearch = "search"
+)
+
+func (e OutputWebSearchCallItemTypeSearch) ToPointer() *OutputWebSearchCallItemTypeSearch {
+	return &e
+}
+func (e *OutputWebSearchCallItemTypeSearch) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "search":
+		*e = OutputWebSearchCallItemTypeSearch(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputWebSearchCallItemTypeSearch", v)
+	}
+}
+
+type OutputWebSearchCallItemActionSearch struct {
+	Queries []string                          `json:"queries,omitzero"`
+	Query   string                            `json:"query"`
+	Sources []WebSearchSource                 `json:"sources,omitzero"`
+	Type    OutputWebSearchCallItemTypeSearch `json:"type"`
+}
+
+func (o OutputWebSearchCallItemActionSearch) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputWebSearchCallItemActionSearch) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItemActionSearch) GetQueries() []string {
+	if o == nil {
+		return nil
+	}
+	return o.Queries
+}
+
+func (o *OutputWebSearchCallItemActionSearch) GetQuery() string {
+	if o == nil {
+		return ""
+	}
+	return o.Query
+}
+
+func (o *OutputWebSearchCallItemActionSearch) GetSources() []WebSearchSource {
+	if o == nil {
+		return nil
+	}
+	return o.Sources
+}
+
+func (o *OutputWebSearchCallItemActionSearch) GetType() OutputWebSearchCallItemTypeSearch {
+	if o == nil {
+		return OutputWebSearchCallItemTypeSearch("")
+	}
+	return o.Type
+}
+
+type OutputWebSearchCallItemActionUnionType string
+
+const (
+	OutputWebSearchCallItemActionUnionTypeSearch     OutputWebSearchCallItemActionUnionType = "search"
+	OutputWebSearchCallItemActionUnionTypeOpenPage   OutputWebSearchCallItemActionUnionType = "open_page"
+	OutputWebSearchCallItemActionUnionTypeFindInPage OutputWebSearchCallItemActionUnionType = "find_in_page"
+	OutputWebSearchCallItemActionUnionTypeUnknown    OutputWebSearchCallItemActionUnionType = "UNKNOWN"
+)
+
+type OutputWebSearchCallItemActionUnion struct {
+	OutputWebSearchCallItemActionSearch     *OutputWebSearchCallItemActionSearch     `queryParam:"inline" union:"member"`
+	OutputWebSearchCallItemActionOpenPage   *OutputWebSearchCallItemActionOpenPage   `queryParam:"inline" union:"member"`
+	OutputWebSearchCallItemActionFindInPage *OutputWebSearchCallItemActionFindInPage `queryParam:"inline" union:"member"`
+	UnknownRaw                              json.RawMessage                          `json:"-" union:"unknown"`
+
+	Type OutputWebSearchCallItemActionUnionType
+}
+
+func CreateOutputWebSearchCallItemActionUnionSearch(search OutputWebSearchCallItemActionSearch) OutputWebSearchCallItemActionUnion {
+	typ := OutputWebSearchCallItemActionUnionTypeSearch
+
+	typStr := OutputWebSearchCallItemTypeSearch(typ)
+	search.Type = typStr
+
+	return OutputWebSearchCallItemActionUnion{
+		OutputWebSearchCallItemActionSearch: &search,
+		Type:                                typ,
+	}
+}
+
+func CreateOutputWebSearchCallItemActionUnionOpenPage(openPage OutputWebSearchCallItemActionOpenPage) OutputWebSearchCallItemActionUnion {
+	typ := OutputWebSearchCallItemActionUnionTypeOpenPage
+
+	typStr := OutputWebSearchCallItemTypeOpenPage(typ)
+	openPage.Type = typStr
+
+	return OutputWebSearchCallItemActionUnion{
+		OutputWebSearchCallItemActionOpenPage: &openPage,
+		Type:                                  typ,
+	}
+}
+
+func CreateOutputWebSearchCallItemActionUnionFindInPage(findInPage OutputWebSearchCallItemActionFindInPage) OutputWebSearchCallItemActionUnion {
+	typ := OutputWebSearchCallItemActionUnionTypeFindInPage
+
+	typStr := OutputWebSearchCallItemTypeFindInPage(typ)
+	findInPage.Type = typStr
+
+	return OutputWebSearchCallItemActionUnion{
+		OutputWebSearchCallItemActionFindInPage: &findInPage,
+		Type:                                    typ,
+	}
+}
+
+func CreateOutputWebSearchCallItemActionUnionUnknown(raw json.RawMessage) OutputWebSearchCallItemActionUnion {
+	return OutputWebSearchCallItemActionUnion{
+		UnknownRaw: raw,
+		Type:       OutputWebSearchCallItemActionUnionTypeUnknown,
+	}
+}
+
+func (u OutputWebSearchCallItemActionUnion) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u OutputWebSearchCallItemActionUnion) IsUnknown() bool {
+	return u.Type == OutputWebSearchCallItemActionUnionTypeUnknown
+}
+
+func (u *OutputWebSearchCallItemActionUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OutputWebSearchCallItemActionUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputWebSearchCallItemActionUnionTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputWebSearchCallItemActionUnionTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "search":
+		outputWebSearchCallItemActionSearch := new(OutputWebSearchCallItemActionSearch)
+		if err := utils.UnmarshalJSON(data, &outputWebSearchCallItemActionSearch, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == search", "OutputWebSearchCallItemActionSearch", "OutputWebSearchCallItemActionUnion", err)
+		}
+
+		u.OutputWebSearchCallItemActionSearch = outputWebSearchCallItemActionSearch
+		u.Type = OutputWebSearchCallItemActionUnionTypeSearch
+		return nil
+	case "open_page":
+		outputWebSearchCallItemActionOpenPage := new(OutputWebSearchCallItemActionOpenPage)
+		if err := utils.UnmarshalJSON(data, &outputWebSearchCallItemActionOpenPage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == open_page", "OutputWebSearchCallItemActionOpenPage", "OutputWebSearchCallItemActionUnion", err)
+		}
+
+		u.OutputWebSearchCallItemActionOpenPage = outputWebSearchCallItemActionOpenPage
+		u.Type = OutputWebSearchCallItemActionUnionTypeOpenPage
+		return nil
+	case "find_in_page":
+		outputWebSearchCallItemActionFindInPage := new(OutputWebSearchCallItemActionFindInPage)
+		if err := utils.UnmarshalJSON(data, &outputWebSearchCallItemActionFindInPage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == find_in_page", "OutputWebSearchCallItemActionFindInPage", "OutputWebSearchCallItemActionUnion", err)
+		}
+
+		u.OutputWebSearchCallItemActionFindInPage = outputWebSearchCallItemActionFindInPage
+		u.Type = OutputWebSearchCallItemActionUnionTypeFindInPage
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OutputWebSearchCallItemActionUnionTypeUnknown
+		return nil
+	}
+
+}
+
+func (u OutputWebSearchCallItemActionUnion) MarshalJSON() ([]byte, error) {
+	if u.OutputWebSearchCallItemActionSearch != nil {
+		return utils.MarshalJSON(u.OutputWebSearchCallItemActionSearch, "", true)
+	}
+
+	if u.OutputWebSearchCallItemActionOpenPage != nil {
+		return utils.MarshalJSON(u.OutputWebSearchCallItemActionOpenPage, "", true)
+	}
+
+	if u.OutputWebSearchCallItemActionFindInPage != nil {
+		return utils.MarshalJSON(u.OutputWebSearchCallItemActionFindInPage, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OutputWebSearchCallItemActionUnion")
+}
+
+type OutputWebSearchCallItemTypeWebSearchCall string
+
+const (
+	OutputWebSearchCallItemTypeWebSearchCallWebSearchCall OutputWebSearchCallItemTypeWebSearchCall = "web_search_call"
+)
+
+func (e OutputWebSearchCallItemTypeWebSearchCall) ToPointer() *OutputWebSearchCallItemTypeWebSearchCall {
+	return &e
+}
+func (e *OutputWebSearchCallItemTypeWebSearchCall) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "web_search_call":
+		*e = OutputWebSearchCallItemTypeWebSearchCall(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputWebSearchCallItemTypeWebSearchCall", v)
+	}
+}
+
+type OutputWebSearchCallItem struct {
+	Action               *OutputWebSearchCallItemActionUnion      `json:"action,omitzero"`
+	ID                   string                                   `json:"id"`
+	Status               WebSearchStatus                          `json:"status"`
+	Type                 OutputWebSearchCallItemTypeWebSearchCall `json:"type"`
+	AdditionalProperties map[string]any                           `additionalProperties:"true" json:"-"`
+}
+
+func (o OutputWebSearchCallItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputWebSearchCallItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItem) GetAction() *OutputWebSearchCallItemActionUnion {
+	if o == nil {
+		return nil
+	}
+	return o.Action
+}
+
+func (o *OutputWebSearchCallItem) GetActionSearch() *OutputWebSearchCallItemActionSearch {
+	if v := o.GetAction(); v != nil {
+		return v.OutputWebSearchCallItemActionSearch
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItem) GetActionOpenPage() *OutputWebSearchCallItemActionOpenPage {
+	if v := o.GetAction(); v != nil {
+		return v.OutputWebSearchCallItemActionOpenPage
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItem) GetActionFindInPage() *OutputWebSearchCallItemActionFindInPage {
+	if v := o.GetAction(); v != nil {
+		return v.OutputWebSearchCallItemActionFindInPage
+	}
+	return nil
+}
+
+func (o *OutputWebSearchCallItem) GetID() string {
+	if o == nil {
+		return ""
+	}
+	return o.ID
+}
+
+func (o *OutputWebSearchCallItem) GetStatus() WebSearchStatus {
+	if o == nil {
+		return WebSearchStatus("")
+	}
+	return o.Status
+}
+
+func (o *OutputWebSearchCallItem) GetType() OutputWebSearchCallItemTypeWebSearchCall {
+	if o == nil {
+		return OutputWebSearchCallItemTypeWebSearchCall("")
+	}
+	return o.Type
+}
+
+func (o *OutputWebSearchCallItem) GetAdditionalProperties() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.AdditionalProperties
+}

@@ -1,0 +1,233 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type ChatAssistantMessageContentType string
+
+const (
+	ChatAssistantMessageContentTypeStr                     ChatAssistantMessageContentType = "str"
+	ChatAssistantMessageContentTypeArrayOfChatContentItems ChatAssistantMessageContentType = "arrayOfChatContentItems"
+)
+
+// ChatAssistantMessageContent - Assistant message content
+type ChatAssistantMessageContent struct {
+	Str                     *string            `queryParam:"inline" union:"member"`
+	ArrayOfChatContentItems []ChatContentItems `queryParam:"inline" union:"member"`
+
+	Type ChatAssistantMessageContentType
+}
+
+func CreateChatAssistantMessageContentStr(str string) ChatAssistantMessageContent {
+	typ := ChatAssistantMessageContentTypeStr
+
+	return ChatAssistantMessageContent{
+		Str:  &str,
+		Type: typ,
+	}
+}
+
+func CreateChatAssistantMessageContentArrayOfChatContentItems(arrayOfChatContentItems []ChatContentItems) ChatAssistantMessageContent {
+	typ := ChatAssistantMessageContentTypeArrayOfChatContentItems
+
+	return ChatAssistantMessageContent{
+		ArrayOfChatContentItems: arrayOfChatContentItems,
+		Type:                    typ,
+	}
+}
+
+func (u *ChatAssistantMessageContent) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ChatAssistantMessageContent{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var str string = ""
+	if err := utils.UnmarshalJSON(data, &str, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  ChatAssistantMessageContentTypeStr,
+			Value: &str,
+		})
+	}
+
+	var arrayOfChatContentItems []ChatContentItems = []ChatContentItems{}
+	if err := utils.UnmarshalJSON(data, &arrayOfChatContentItems, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  ChatAssistantMessageContentTypeArrayOfChatContentItems,
+			Value: arrayOfChatContentItems,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatAssistantMessageContent")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatAssistantMessageContent")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(ChatAssistantMessageContentType)
+	switch best.Type {
+	case ChatAssistantMessageContentTypeStr:
+		u.Str = best.Value.(*string)
+		return nil
+	case ChatAssistantMessageContentTypeArrayOfChatContentItems:
+		u.ArrayOfChatContentItems = best.Value.([]ChatContentItems)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ChatAssistantMessageContent")
+}
+
+func (u ChatAssistantMessageContent) MarshalJSON() ([]byte, error) {
+	if u.Str != nil {
+		return utils.MarshalJSON(u.Str, "", true)
+	}
+
+	if u.ArrayOfChatContentItems != nil {
+		return utils.MarshalJSON(u.ArrayOfChatContentItems, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ChatAssistantMessageContent")
+}
+
+type ChatAssistantMessageRole string
+
+const (
+	ChatAssistantMessageRoleAssistant ChatAssistantMessageRole = "assistant"
+)
+
+func (e ChatAssistantMessageRole) ToPointer() *ChatAssistantMessageRole {
+	return &e
+}
+func (e *ChatAssistantMessageRole) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "assistant":
+		*e = ChatAssistantMessageRole(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ChatAssistantMessageRole", v)
+	}
+}
+
+// ChatAssistantMessage - Assistant message for requests and responses
+type ChatAssistantMessage struct {
+	// Audio output data or reference
+	Audio *ChatAudioOutput `json:"audio,omitzero"`
+	// Assistant message content
+	Content optionalnullable.OptionalNullable[ChatAssistantMessageContent] `json:"content,omitzero"`
+	// Generated images from image generation models
+	Images []ChatAssistantImages `json:"images,omitzero"`
+	// Model that generated this assistant message
+	Model *string `json:"model,omitzero"`
+	// Optional name for the assistant
+	Name *string `json:"name,omitzero"`
+	// Reasoning output
+	Reasoning optionalnullable.OptionalNullable[string] `json:"reasoning,omitzero"`
+	// Reasoning details for extended thinking models
+	ReasoningDetails []ReasoningDetailUnion `json:"reasoning_details,omitzero"`
+	// Refusal message if content was refused
+	Refusal optionalnullable.OptionalNullable[string] `json:"refusal,omitzero"`
+	Role    ChatAssistantMessageRole                  `json:"role"`
+	// Tool calls made by the assistant
+	ToolCalls []ChatToolCall `json:"tool_calls,omitzero"`
+}
+
+func (c ChatAssistantMessage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatAssistantMessage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatAssistantMessage) GetAudio() *ChatAudioOutput {
+	if c == nil {
+		return nil
+	}
+	return c.Audio
+}
+
+func (c *ChatAssistantMessage) GetContent() optionalnullable.OptionalNullable[ChatAssistantMessageContent] {
+	if c == nil {
+		return nil
+	}
+	return c.Content
+}
+
+func (c *ChatAssistantMessage) GetImages() []ChatAssistantImages {
+	if c == nil {
+		return nil
+	}
+	return c.Images
+}
+
+func (c *ChatAssistantMessage) GetModel() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Model
+}
+
+func (c *ChatAssistantMessage) GetName() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Name
+}
+
+func (c *ChatAssistantMessage) GetReasoning() optionalnullable.OptionalNullable[string] {
+	if c == nil {
+		return nil
+	}
+	return c.Reasoning
+}
+
+func (c *ChatAssistantMessage) GetReasoningDetails() []ReasoningDetailUnion {
+	if c == nil {
+		return nil
+	}
+	return c.ReasoningDetails
+}
+
+func (c *ChatAssistantMessage) GetRefusal() optionalnullable.OptionalNullable[string] {
+	if c == nil {
+		return nil
+	}
+	return c.Refusal
+}
+
+func (c *ChatAssistantMessage) GetRole() ChatAssistantMessageRole {
+	if c == nil {
+		return ChatAssistantMessageRole("")
+	}
+	return c.Role
+}
+
+func (c *ChatAssistantMessage) GetToolCalls() []ChatToolCall {
+	if c == nil {
+		return nil
+	}
+	return c.ToolCalls
+}

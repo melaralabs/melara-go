@@ -1,0 +1,91 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+// JevRouterPluginID - The decisions router plugin. A request may also send `decisions-router`, an alias that configures the same plugin; responses and pipeline stages report it as `jev-router`.
+type JevRouterPluginID string
+
+const (
+	JevRouterPluginIDJevRouter JevRouterPluginID = "jev-router"
+)
+
+func (e JevRouterPluginID) ToPointer() *JevRouterPluginID {
+	return &e
+}
+func (e *JevRouterPluginID) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "jev-router":
+		*e = JevRouterPluginID(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "JevRouterPluginID", v)
+	}
+}
+
+type JevRouterPlugin struct {
+	// Alias of `models`, matching the auto-router field name. Entries from both fields are combined.
+	AllowedModels []string `json:"allowed_models,omitzero"`
+	// Select low, medium, high, or a cost tier configured by the operator. Overrides the live-config tier and replaces the shared routing policy with that tier. Omit to use the live configuration. On melara/auto-code, low and high (or auto-code-low and auto-code-high) pick a cheaper or stronger version of the Auto Code policy (xhigh and max count as high), and every other value, or a version that is not available, runs on the default Auto Code policy. Model exclusions and the router kill switch still apply.
+	CostTier *string `json:"cost_tier,omitzero"`
+	// Remove these models from the router. Each entry is a model slug or a wildcard pattern (e.g. "xiaomi/*"). A `~author/family-latest` alias matches every revision of that family. Up to 1024 patterns, each at most 1024 characters, with 65536 total characters across all patterns. Applied after `models`, so an excluded pattern always wins over an included one; when the lists leave no model the request can use, it fails with 404 rather than routing outside them.
+	ExcludedModels []string `json:"excluded_models,omitzero"`
+	// The decisions router plugin. A request may also send `decisions-router`, an alias that configures the same plugin; responses and pipeline stages report it as `jev-router`.
+	ID JevRouterPluginID `json:"id"`
+	// Restrict the router to these models. Each entry is a model slug or a wildcard pattern (e.g. "anthropic/*"), matched against the current pool; models outside the pool are ignored. A `~author/family-latest` alias matches every revision of that family. Up to 1024 patterns, each at most 1024 characters, with 65536 total characters across all patterns. When omitted or empty, every model in the pool is a candidate; when no pool model matches, the list is ignored and the whole pool is used (`excluded_models` still apply). When no entry matches any catalog model, for example a misspelled slug, the request fails with 404 instead. `allowed_models` is an alias; entries from both fields are combined.
+	Models []string `json:"models,omitzero"`
+}
+
+func (j JevRouterPlugin) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(j, "", false)
+}
+
+func (j *JevRouterPlugin) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &j, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (j *JevRouterPlugin) GetAllowedModels() []string {
+	if j == nil {
+		return nil
+	}
+	return j.AllowedModels
+}
+
+func (j *JevRouterPlugin) GetCostTier() *string {
+	if j == nil {
+		return nil
+	}
+	return j.CostTier
+}
+
+func (j *JevRouterPlugin) GetExcludedModels() []string {
+	if j == nil {
+		return nil
+	}
+	return j.ExcludedModels
+}
+
+func (j *JevRouterPlugin) GetID() JevRouterPluginID {
+	if j == nil {
+		return JevRouterPluginID("")
+	}
+	return j.ID
+}
+
+func (j *JevRouterPlugin) GetModels() []string {
+	if j == nil {
+		return nil
+	}
+	return j.Models
+}

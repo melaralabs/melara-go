@@ -1,0 +1,112 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ParetoRouterPluginID string
+
+const (
+	ParetoRouterPluginIDParetoRouter ParetoRouterPluginID = "pareto-router"
+)
+
+func (e ParetoRouterPluginID) ToPointer() *ParetoRouterPluginID {
+	return &e
+}
+func (e *ParetoRouterPluginID) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "pareto-router":
+		*e = ParetoRouterPluginID(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ParetoRouterPluginID", v)
+	}
+}
+
+// PriceSource - Price source for the Pareto frontier cost axis and for enforcing max_price. "prompt" uses catalog list price (endpoint.pricing.prompt). "weighted_avg" uses traffic-weighted effective input price from ClickHouse, falling back to prompt price for models without traffic data. Defaults to "prompt".
+type PriceSource string
+
+const (
+	PriceSourcePrompt      PriceSource = "prompt"
+	PriceSourceWeightedAvg PriceSource = "weighted_avg"
+)
+
+func (e PriceSource) ToPointer() *PriceSource {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *PriceSource) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "prompt", "weighted_avg":
+			return true
+		}
+	}
+	return false
+}
+
+type ParetoRouterPlugin struct {
+	// Set to false to disable the pareto-router plugin for this request. Defaults to true.
+	Enabled *bool                `json:"enabled,omitzero"`
+	ID      ParetoRouterPluginID `json:"id"`
+	// Maximum input price in USD per million tokens. When set, quality-tier selection (min_coding_score) is bypassed: the router computes the Pareto frontier over the top coding models and routes to the best-scoring frontier model priced at or below this cap, falling back through cheaper frontier models, then non-frontier models. Enforced against the price source given by price_source. Returns 404 when no candidate satisfies the cap.
+	MaxPrice *float64 `json:"max_price,omitzero"`
+	// Selects one of three tiers of coding models with a number between 0 and 1. It is not a threshold on a model score: the tiers are groups of the current shortlist of top coding models. >= 0.66 → high (the strongest group), >= 0.33 → medium (the two strongest groups), < 0.33 → low (the whole shortlist). Omit to use the high tier. Not used when max_price is set (price-based selection takes over).
+	MinCodingScore *float64 `json:"min_coding_score,omitzero"`
+	// Price source for the Pareto frontier cost axis and for enforcing max_price. "prompt" uses catalog list price (endpoint.pricing.prompt). "weighted_avg" uses traffic-weighted effective input price from ClickHouse, falling back to prompt price for models without traffic data. Defaults to "prompt".
+	PriceSource *PriceSource `json:"price_source,omitzero"`
+}
+
+func (p ParetoRouterPlugin) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(p, "", false)
+}
+
+func (p *ParetoRouterPlugin) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &p, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (p *ParetoRouterPlugin) GetEnabled() *bool {
+	if p == nil {
+		return nil
+	}
+	return p.Enabled
+}
+
+func (p *ParetoRouterPlugin) GetID() ParetoRouterPluginID {
+	if p == nil {
+		return ParetoRouterPluginID("")
+	}
+	return p.ID
+}
+
+func (p *ParetoRouterPlugin) GetMaxPrice() *float64 {
+	if p == nil {
+		return nil
+	}
+	return p.MaxPrice
+}
+
+func (p *ParetoRouterPlugin) GetMinCodingScore() *float64 {
+	if p == nil {
+		return nil
+	}
+	return p.MinCodingScore
+}
+
+func (p *ParetoRouterPlugin) GetPriceSource() *PriceSource {
+	if p == nil {
+		return nil
+	}
+	return p.PriceSource
+}

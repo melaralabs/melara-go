@@ -1,0 +1,57 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+// ChatJSONSchemaConfig - JSON Schema configuration object
+type ChatJSONSchemaConfig struct {
+	// Schema description for the model
+	Description *string `json:"description,omitzero"`
+	// Schema name (a-z, A-Z, 0-9, underscores, dashes, max 64 chars)
+	Name string `json:"name"`
+	// JSON Schema object
+	Schema map[string]any `json:"schema,omitzero"`
+	// Enable strict schema adherence
+	Strict optionalnullable.OptionalNullable[bool] `json:"strict,omitzero"`
+}
+
+func (c ChatJSONSchemaConfig) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatJSONSchemaConfig) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatJSONSchemaConfig) GetDescription() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Description
+}
+
+func (c *ChatJSONSchemaConfig) GetName() string {
+	if c == nil {
+		return ""
+	}
+	return c.Name
+}
+
+func (c *ChatJSONSchemaConfig) GetSchema() map[string]any {
+	if c == nil {
+		return nil
+	}
+	return c.Schema
+}
+
+func (c *ChatJSONSchemaConfig) GetStrict() optionalnullable.OptionalNullable[bool] {
+	if c == nil {
+		return nil
+	}
+	return c.Strict
+}

@@ -1,0 +1,62 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ResponseHealingPluginID string
+
+const (
+	ResponseHealingPluginIDResponseHealing ResponseHealingPluginID = "response-healing"
+)
+
+func (e ResponseHealingPluginID) ToPointer() *ResponseHealingPluginID {
+	return &e
+}
+func (e *ResponseHealingPluginID) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response-healing":
+		*e = ResponseHealingPluginID(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ResponseHealingPluginID", v)
+	}
+}
+
+type ResponseHealingPlugin struct {
+	// Set to false to disable the response-healing plugin for this request. Defaults to true.
+	Enabled *bool                   `json:"enabled,omitzero"`
+	ID      ResponseHealingPluginID `json:"id"`
+}
+
+func (r ResponseHealingPlugin) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(r, "", false)
+}
+
+func (r *ResponseHealingPlugin) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &r, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *ResponseHealingPlugin) GetEnabled() *bool {
+	if r == nil {
+		return nil
+	}
+	return r.Enabled
+}
+
+func (r *ResponseHealingPlugin) GetID() ResponseHealingPluginID {
+	if r == nil {
+		return ResponseHealingPluginID("")
+	}
+	return r.ID
+}

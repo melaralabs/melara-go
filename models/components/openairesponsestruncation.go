@@ -1,0 +1,23 @@
+package components
+
+type OpenAIResponsesTruncation string
+
+const (
+	OpenAIResponsesTruncationAuto     OpenAIResponsesTruncation = "auto"
+	OpenAIResponsesTruncationDisabled OpenAIResponsesTruncation = "disabled"
+)
+
+func (e OpenAIResponsesTruncation) ToPointer() *OpenAIResponsesTruncation {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *OpenAIResponsesTruncation) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "disabled":
+			return true
+		}
+	}
+	return false
+}

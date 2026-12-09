@@ -1,0 +1,27 @@
+package components
+
+// WebSearchEngine - The search engine to use for web search.
+type WebSearchEngine string
+
+const (
+	WebSearchEngineNative     WebSearchEngine = "native"
+	WebSearchEngineExa        WebSearchEngine = "exa"
+	WebSearchEngineFirecrawl  WebSearchEngine = "firecrawl"
+	WebSearchEngineParallel   WebSearchEngine = "parallel"
+	WebSearchEnginePerplexity WebSearchEngine = "perplexity"
+)
+
+func (e WebSearchEngine) ToPointer() *WebSearchEngine {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *WebSearchEngine) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "native", "exa", "firecrawl", "parallel", "perplexity":
+			return true
+		}
+	}
+	return false
+}

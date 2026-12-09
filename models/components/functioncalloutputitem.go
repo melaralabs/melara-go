@@ -1,0 +1,396 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type FunctionCallOutputItemDetail string
+
+const (
+	FunctionCallOutputItemDetailAuto     FunctionCallOutputItemDetail = "auto"
+	FunctionCallOutputItemDetailHigh     FunctionCallOutputItemDetail = "high"
+	FunctionCallOutputItemDetailLow      FunctionCallOutputItemDetail = "low"
+	FunctionCallOutputItemDetailOriginal FunctionCallOutputItemDetail = "original"
+)
+
+func (e FunctionCallOutputItemDetail) ToPointer() *FunctionCallOutputItemDetail {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *FunctionCallOutputItemDetail) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "high", "low", "original":
+			return true
+		}
+	}
+	return false
+}
+
+type FunctionCallOutputItemOutputType string
+
+const (
+	FunctionCallOutputItemOutputTypeInputImage FunctionCallOutputItemOutputType = "input_image"
+)
+
+func (e FunctionCallOutputItemOutputType) ToPointer() *FunctionCallOutputItemOutputType {
+	return &e
+}
+func (e *FunctionCallOutputItemOutputType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "input_image":
+		*e = FunctionCallOutputItemOutputType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "FunctionCallOutputItemOutputType", v)
+	}
+}
+
+// FunctionCallOutputItemOutputInputImage - Image input content item. Provide either an image_url (a URL or a base64 data URL) or the file_id of an uploaded image.
+type FunctionCallOutputItemOutputInputImage struct {
+	Detail   FunctionCallOutputItemDetail              `json:"detail"`
+	FileID   optionalnullable.OptionalNullable[string] `json:"file_id,omitzero"`
+	ImageURL optionalnullable.OptionalNullable[string] `json:"image_url,omitzero"`
+	Type     FunctionCallOutputItemOutputType          `json:"type"`
+}
+
+func (f FunctionCallOutputItemOutputInputImage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(f, "", false)
+}
+
+func (f *FunctionCallOutputItemOutputInputImage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &f, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FunctionCallOutputItemOutputInputImage) GetDetail() FunctionCallOutputItemDetail {
+	if f == nil {
+		return FunctionCallOutputItemDetail("")
+	}
+	return f.Detail
+}
+
+func (f *FunctionCallOutputItemOutputInputImage) GetFileID() optionalnullable.OptionalNullable[string] {
+	if f == nil {
+		return nil
+	}
+	return f.FileID
+}
+
+func (f *FunctionCallOutputItemOutputInputImage) GetImageURL() optionalnullable.OptionalNullable[string] {
+	if f == nil {
+		return nil
+	}
+	return f.ImageURL
+}
+
+func (f *FunctionCallOutputItemOutputInputImage) GetType() FunctionCallOutputItemOutputType {
+	if f == nil {
+		return FunctionCallOutputItemOutputType("")
+	}
+	return f.Type
+}
+
+type FunctionCallOutputItemOutputUnion1Type string
+
+const (
+	FunctionCallOutputItemOutputUnion1TypeInputText  FunctionCallOutputItemOutputUnion1Type = "input_text"
+	FunctionCallOutputItemOutputUnion1TypeInputImage FunctionCallOutputItemOutputUnion1Type = "input_image"
+	FunctionCallOutputItemOutputUnion1TypeInputFile  FunctionCallOutputItemOutputUnion1Type = "input_file"
+)
+
+type FunctionCallOutputItemOutputUnion1 struct {
+	InputText                              *InputText                              `queryParam:"inline" union:"member"`
+	FunctionCallOutputItemOutputInputImage *FunctionCallOutputItemOutputInputImage `queryParam:"inline" union:"member"`
+	InputFile                              *InputFile                              `queryParam:"inline" union:"member"`
+
+	Type FunctionCallOutputItemOutputUnion1Type
+}
+
+func CreateFunctionCallOutputItemOutputUnion1InputText(inputText InputText) FunctionCallOutputItemOutputUnion1 {
+	typ := FunctionCallOutputItemOutputUnion1TypeInputText
+
+	typStr := InputTextType(typ)
+	inputText.Type = typStr
+
+	return FunctionCallOutputItemOutputUnion1{
+		InputText: &inputText,
+		Type:      typ,
+	}
+}
+
+func CreateFunctionCallOutputItemOutputUnion1InputImage(inputImage FunctionCallOutputItemOutputInputImage) FunctionCallOutputItemOutputUnion1 {
+	typ := FunctionCallOutputItemOutputUnion1TypeInputImage
+
+	typStr := FunctionCallOutputItemOutputType(typ)
+	inputImage.Type = typStr
+
+	return FunctionCallOutputItemOutputUnion1{
+		FunctionCallOutputItemOutputInputImage: &inputImage,
+		Type:                                   typ,
+	}
+}
+
+func CreateFunctionCallOutputItemOutputUnion1InputFile(inputFile InputFile) FunctionCallOutputItemOutputUnion1 {
+	typ := FunctionCallOutputItemOutputUnion1TypeInputFile
+
+	typStr := InputFileType(typ)
+	inputFile.Type = typStr
+
+	return FunctionCallOutputItemOutputUnion1{
+		InputFile: &inputFile,
+		Type:      typ,
+	}
+}
+
+func (u *FunctionCallOutputItemOutputUnion1) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = FunctionCallOutputItemOutputUnion1{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+	}
+
+	switch dis.Type {
+	case "input_text":
+		inputText := new(InputText)
+		if err := utils.UnmarshalJSON(data, &inputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_text", "InputText", "FunctionCallOutputItemOutputUnion1", err)
+		}
+
+		u.InputText = inputText
+		u.Type = FunctionCallOutputItemOutputUnion1TypeInputText
+		return nil
+	case "input_image":
+		functionCallOutputItemOutputInputImage := new(FunctionCallOutputItemOutputInputImage)
+		if err := utils.UnmarshalJSON(data, &functionCallOutputItemOutputInputImage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_image", "FunctionCallOutputItemOutputInputImage", "FunctionCallOutputItemOutputUnion1", err)
+		}
+
+		u.FunctionCallOutputItemOutputInputImage = functionCallOutputItemOutputInputImage
+		u.Type = FunctionCallOutputItemOutputUnion1TypeInputImage
+		return nil
+	case "input_file":
+		inputFile := new(InputFile)
+		if err := utils.UnmarshalJSON(data, &inputFile, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_file", "InputFile", "FunctionCallOutputItemOutputUnion1", err)
+		}
+
+		u.InputFile = inputFile
+		u.Type = FunctionCallOutputItemOutputUnion1TypeInputFile
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "FunctionCallOutputItemOutputUnion1")
+}
+
+func (u FunctionCallOutputItemOutputUnion1) MarshalJSON() ([]byte, error) {
+	if u.InputText != nil {
+		return utils.MarshalJSON(u.InputText, "", true)
+	}
+
+	if u.FunctionCallOutputItemOutputInputImage != nil {
+		return utils.MarshalJSON(u.FunctionCallOutputItemOutputInputImage, "", true)
+	}
+
+	if u.InputFile != nil {
+		return utils.MarshalJSON(u.InputFile, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "FunctionCallOutputItemOutputUnion1")
+}
+
+type FunctionCallOutputItemOutputUnion2Type string
+
+const (
+	FunctionCallOutputItemOutputUnion2TypeStr                                       FunctionCallOutputItemOutputUnion2Type = "str"
+	FunctionCallOutputItemOutputUnion2TypeArrayOfFunctionCallOutputItemOutputUnion1 FunctionCallOutputItemOutputUnion2Type = "arrayOfFunctionCallOutputItemOutputUnion1"
+)
+
+type FunctionCallOutputItemOutputUnion2 struct {
+	Str                                       *string                              `queryParam:"inline" union:"member"`
+	ArrayOfFunctionCallOutputItemOutputUnion1 []FunctionCallOutputItemOutputUnion1 `queryParam:"inline" union:"member"`
+
+	Type FunctionCallOutputItemOutputUnion2Type
+}
+
+func CreateFunctionCallOutputItemOutputUnion2Str(str string) FunctionCallOutputItemOutputUnion2 {
+	typ := FunctionCallOutputItemOutputUnion2TypeStr
+
+	return FunctionCallOutputItemOutputUnion2{
+		Str:  &str,
+		Type: typ,
+	}
+}
+
+func CreateFunctionCallOutputItemOutputUnion2ArrayOfFunctionCallOutputItemOutputUnion1(arrayOfFunctionCallOutputItemOutputUnion1 []FunctionCallOutputItemOutputUnion1) FunctionCallOutputItemOutputUnion2 {
+	typ := FunctionCallOutputItemOutputUnion2TypeArrayOfFunctionCallOutputItemOutputUnion1
+
+	return FunctionCallOutputItemOutputUnion2{
+		ArrayOfFunctionCallOutputItemOutputUnion1: arrayOfFunctionCallOutputItemOutputUnion1,
+		Type: typ,
+	}
+}
+
+func (u *FunctionCallOutputItemOutputUnion2) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = FunctionCallOutputItemOutputUnion2{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var str string = ""
+	if err := utils.UnmarshalJSON(data, &str, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  FunctionCallOutputItemOutputUnion2TypeStr,
+			Value: &str,
+		})
+	}
+
+	var arrayOfFunctionCallOutputItemOutputUnion1 []FunctionCallOutputItemOutputUnion1 = []FunctionCallOutputItemOutputUnion1{}
+	if err := utils.UnmarshalJSON(data, &arrayOfFunctionCallOutputItemOutputUnion1, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  FunctionCallOutputItemOutputUnion2TypeArrayOfFunctionCallOutputItemOutputUnion1,
+			Value: arrayOfFunctionCallOutputItemOutputUnion1,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "FunctionCallOutputItemOutputUnion2")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "FunctionCallOutputItemOutputUnion2")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(FunctionCallOutputItemOutputUnion2Type)
+	switch best.Type {
+	case FunctionCallOutputItemOutputUnion2TypeStr:
+		u.Str = best.Value.(*string)
+		return nil
+	case FunctionCallOutputItemOutputUnion2TypeArrayOfFunctionCallOutputItemOutputUnion1:
+		u.ArrayOfFunctionCallOutputItemOutputUnion1 = best.Value.([]FunctionCallOutputItemOutputUnion1)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "FunctionCallOutputItemOutputUnion2")
+}
+
+func (u FunctionCallOutputItemOutputUnion2) MarshalJSON() ([]byte, error) {
+	if u.Str != nil {
+		return utils.MarshalJSON(u.Str, "", true)
+	}
+
+	if u.ArrayOfFunctionCallOutputItemOutputUnion1 != nil {
+		return utils.MarshalJSON(u.ArrayOfFunctionCallOutputItemOutputUnion1, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "FunctionCallOutputItemOutputUnion2")
+}
+
+type FunctionCallOutputItemTypeFunctionCallOutput string
+
+const (
+	FunctionCallOutputItemTypeFunctionCallOutputFunctionCallOutput FunctionCallOutputItemTypeFunctionCallOutput = "function_call_output"
+)
+
+func (e FunctionCallOutputItemTypeFunctionCallOutput) ToPointer() *FunctionCallOutputItemTypeFunctionCallOutput {
+	return &e
+}
+func (e *FunctionCallOutputItemTypeFunctionCallOutput) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "function_call_output":
+		*e = FunctionCallOutputItemTypeFunctionCallOutput(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "FunctionCallOutputItemTypeFunctionCallOutput", v)
+	}
+}
+
+// FunctionCallOutputItem - The output from a function call execution
+type FunctionCallOutputItem struct {
+	CallID string                                            `json:"call_id"`
+	ID     optionalnullable.OptionalNullable[string]         `json:"id,omitzero"`
+	Output FunctionCallOutputItemOutputUnion2                `json:"output"`
+	Status optionalnullable.OptionalNullable[ToolCallStatus] `json:"status,omitzero"`
+	Type   FunctionCallOutputItemTypeFunctionCallOutput      `json:"type"`
+}
+
+func (f FunctionCallOutputItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(f, "", false)
+}
+
+func (f *FunctionCallOutputItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &f, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FunctionCallOutputItem) GetCallID() string {
+	if f == nil {
+		return ""
+	}
+	return f.CallID
+}
+
+func (f *FunctionCallOutputItem) GetID() optionalnullable.OptionalNullable[string] {
+	if f == nil {
+		return nil
+	}
+	return f.ID
+}
+
+func (f *FunctionCallOutputItem) GetOutput() FunctionCallOutputItemOutputUnion2 {
+	if f == nil {
+		return FunctionCallOutputItemOutputUnion2{}
+	}
+	return f.Output
+}
+
+func (f *FunctionCallOutputItem) GetStatus() optionalnullable.OptionalNullable[ToolCallStatus] {
+	if f == nil {
+		return nil
+	}
+	return f.Status
+}
+
+func (f *FunctionCallOutputItem) GetType() FunctionCallOutputItemTypeFunctionCallOutput {
+	if f == nil {
+		return FunctionCallOutputItemTypeFunctionCallOutput("")
+	}
+	return f.Type
+}

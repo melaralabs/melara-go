@@ -1,0 +1,14 @@
+package components
+
+// ChatDebugOptions - Debug options for inspecting request transformations (streaming only)
+type ChatDebugOptions struct {
+	// If true, includes the transformed upstream request body in a debug chunk at the start of the stream. Only works with streaming mode.
+	EchoUpstreamBody *bool `json:"echo_upstream_body,omitzero"`
+}
+
+func (c *ChatDebugOptions) GetEchoUpstreamBody() *bool {
+	if c == nil {
+		return nil
+	}
+	return c.EchoUpstreamBody
+}

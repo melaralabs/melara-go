@@ -1,0 +1,78 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type FusionCallCompletedEventType string
+
+const (
+	FusionCallCompletedEventTypeResponseFusionCallCompleted FusionCallCompletedEventType = "response.fusion_call.completed"
+)
+
+func (e FusionCallCompletedEventType) ToPointer() *FusionCallCompletedEventType {
+	return &e
+}
+func (e *FusionCallCompletedEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.fusion_call.completed":
+		*e = FusionCallCompletedEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "FusionCallCompletedEventType", v)
+	}
+}
+
+// FusionCallCompletedEvent - Emitted when the melara:fusion tool call finishes.
+type FusionCallCompletedEvent struct {
+	ItemID         string                       `json:"item_id"`
+	OutputIndex    int64                        `json:"output_index"`
+	SequenceNumber int64                        `json:"sequence_number"`
+	Type           FusionCallCompletedEventType `json:"type"`
+}
+
+func (f FusionCallCompletedEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(f, "", false)
+}
+
+func (f *FusionCallCompletedEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &f, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FusionCallCompletedEvent) GetItemID() string {
+	if f == nil {
+		return ""
+	}
+	return f.ItemID
+}
+
+func (f *FusionCallCompletedEvent) GetOutputIndex() int64 {
+	if f == nil {
+		return 0
+	}
+	return f.OutputIndex
+}
+
+func (f *FusionCallCompletedEvent) GetSequenceNumber() int64 {
+	if f == nil {
+		return 0
+	}
+	return f.SequenceNumber
+}
+
+func (f *FusionCallCompletedEvent) GetType() FusionCallCompletedEventType {
+	if f == nil {
+		return FusionCallCompletedEventType("")
+	}
+	return f.Type
+}

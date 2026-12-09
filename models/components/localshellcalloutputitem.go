@@ -1,0 +1,79 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type LocalShellCallOutputItemType string
+
+const (
+	LocalShellCallOutputItemTypeLocalShellCallOutput LocalShellCallOutputItemType = "local_shell_call_output"
+)
+
+func (e LocalShellCallOutputItemType) ToPointer() *LocalShellCallOutputItemType {
+	return &e
+}
+func (e *LocalShellCallOutputItemType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "local_shell_call_output":
+		*e = LocalShellCallOutputItemType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "LocalShellCallOutputItemType", v)
+	}
+}
+
+// LocalShellCallOutputItem - Output from a local shell command execution
+type LocalShellCallOutputItem struct {
+	ID     string                                            `json:"id"`
+	Output string                                            `json:"output"`
+	Status optionalnullable.OptionalNullable[ToolCallStatus] `json:"status,omitzero"`
+	Type   LocalShellCallOutputItemType                      `json:"type"`
+}
+
+func (l LocalShellCallOutputItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(l, "", false)
+}
+
+func (l *LocalShellCallOutputItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &l, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (l *LocalShellCallOutputItem) GetID() string {
+	if l == nil {
+		return ""
+	}
+	return l.ID
+}
+
+func (l *LocalShellCallOutputItem) GetOutput() string {
+	if l == nil {
+		return ""
+	}
+	return l.Output
+}
+
+func (l *LocalShellCallOutputItem) GetStatus() optionalnullable.OptionalNullable[ToolCallStatus] {
+	if l == nil {
+		return nil
+	}
+	return l.Status
+}
+
+func (l *LocalShellCallOutputItem) GetType() LocalShellCallOutputItemType {
+	if l == nil {
+		return LocalShellCallOutputItemType("")
+	}
+	return l.Type
+}

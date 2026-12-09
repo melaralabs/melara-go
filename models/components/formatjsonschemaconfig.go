@@ -1,0 +1,87 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type FormatJSONSchemaConfigType string
+
+const (
+	FormatJSONSchemaConfigTypeJSONSchema FormatJSONSchemaConfigType = "json_schema"
+)
+
+func (e FormatJSONSchemaConfigType) ToPointer() *FormatJSONSchemaConfigType {
+	return &e
+}
+func (e *FormatJSONSchemaConfigType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "json_schema":
+		*e = FormatJSONSchemaConfigType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "FormatJSONSchemaConfigType", v)
+	}
+}
+
+// FormatJSONSchemaConfig - JSON schema constrained response format
+type FormatJSONSchemaConfig struct {
+	Description *string                                 `json:"description,omitzero"`
+	Name        string                                  `json:"name"`
+	Schema      map[string]any                          `json:"schema"`
+	Strict      optionalnullable.OptionalNullable[bool] `json:"strict,omitzero"`
+	Type        FormatJSONSchemaConfigType              `json:"type"`
+}
+
+func (f FormatJSONSchemaConfig) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(f, "", false)
+}
+
+func (f *FormatJSONSchemaConfig) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &f, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (f *FormatJSONSchemaConfig) GetDescription() *string {
+	if f == nil {
+		return nil
+	}
+	return f.Description
+}
+
+func (f *FormatJSONSchemaConfig) GetName() string {
+	if f == nil {
+		return ""
+	}
+	return f.Name
+}
+
+func (f *FormatJSONSchemaConfig) GetSchema() map[string]any {
+	if f == nil {
+		return map[string]any{}
+	}
+	return f.Schema
+}
+
+func (f *FormatJSONSchemaConfig) GetStrict() optionalnullable.OptionalNullable[bool] {
+	if f == nil {
+		return nil
+	}
+	return f.Strict
+}
+
+func (f *FormatJSONSchemaConfig) GetType() FormatJSONSchemaConfigType {
+	if f == nil {
+		return FormatJSONSchemaConfigType("")
+	}
+	return f.Type
+}

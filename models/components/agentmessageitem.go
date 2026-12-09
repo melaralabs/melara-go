@@ -1,0 +1,407 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type Agent struct {
+	AgentName            string         `json:"agent_name"`
+	AdditionalProperties map[string]any `additionalProperties:"true" json:"-"`
+}
+
+func (a Agent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(a, "", false)
+}
+
+func (a *Agent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &a, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *Agent) GetAgentName() string {
+	if a == nil {
+		return ""
+	}
+	return a.AgentName
+}
+
+func (a *Agent) GetAdditionalProperties() map[string]any {
+	if a == nil {
+		return nil
+	}
+	return a.AdditionalProperties
+}
+
+type TypeEncryptedContent string
+
+const (
+	TypeEncryptedContentEncryptedContent TypeEncryptedContent = "encrypted_content"
+)
+
+func (e TypeEncryptedContent) ToPointer() *TypeEncryptedContent {
+	return &e
+}
+func (e *TypeEncryptedContent) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "encrypted_content":
+		*e = TypeEncryptedContent(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "TypeEncryptedContent", v)
+	}
+}
+
+type ContentEncryptedContent struct {
+	EncryptedContent     string               `json:"encrypted_content"`
+	Type                 TypeEncryptedContent `json:"type"`
+	AdditionalProperties map[string]any       `additionalProperties:"true" json:"-"`
+}
+
+func (c ContentEncryptedContent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ContentEncryptedContent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ContentEncryptedContent) GetEncryptedContent() string {
+	if c == nil {
+		return ""
+	}
+	return c.EncryptedContent
+}
+
+func (c *ContentEncryptedContent) GetType() TypeEncryptedContent {
+	if c == nil {
+		return TypeEncryptedContent("")
+	}
+	return c.Type
+}
+
+func (c *ContentEncryptedContent) GetAdditionalProperties() map[string]any {
+	if c == nil {
+		return nil
+	}
+	return c.AdditionalProperties
+}
+
+type AgentMessageItemDetail string
+
+const (
+	AgentMessageItemDetailAuto     AgentMessageItemDetail = "auto"
+	AgentMessageItemDetailHigh     AgentMessageItemDetail = "high"
+	AgentMessageItemDetailLow      AgentMessageItemDetail = "low"
+	AgentMessageItemDetailOriginal AgentMessageItemDetail = "original"
+)
+
+func (e AgentMessageItemDetail) ToPointer() *AgentMessageItemDetail {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *AgentMessageItemDetail) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "high", "low", "original":
+			return true
+		}
+	}
+	return false
+}
+
+type AgentMessageItemTypeInputImage string
+
+const (
+	AgentMessageItemTypeInputImageInputImage AgentMessageItemTypeInputImage = "input_image"
+)
+
+func (e AgentMessageItemTypeInputImage) ToPointer() *AgentMessageItemTypeInputImage {
+	return &e
+}
+func (e *AgentMessageItemTypeInputImage) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "input_image":
+		*e = AgentMessageItemTypeInputImage(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "AgentMessageItemTypeInputImage", v)
+	}
+}
+
+// AgentMessageItemContentInputImage - Image input content item. Provide either an image_url (a URL or a base64 data URL) or the file_id of an uploaded image.
+type AgentMessageItemContentInputImage struct {
+	Detail   AgentMessageItemDetail                    `json:"detail"`
+	FileID   optionalnullable.OptionalNullable[string] `json:"file_id,omitzero"`
+	ImageURL optionalnullable.OptionalNullable[string] `json:"image_url,omitzero"`
+	Type     AgentMessageItemTypeInputImage            `json:"type"`
+}
+
+func (a AgentMessageItemContentInputImage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(a, "", false)
+}
+
+func (a *AgentMessageItemContentInputImage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &a, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *AgentMessageItemContentInputImage) GetDetail() AgentMessageItemDetail {
+	if a == nil {
+		return AgentMessageItemDetail("")
+	}
+	return a.Detail
+}
+
+func (a *AgentMessageItemContentInputImage) GetFileID() optionalnullable.OptionalNullable[string] {
+	if a == nil {
+		return nil
+	}
+	return a.FileID
+}
+
+func (a *AgentMessageItemContentInputImage) GetImageURL() optionalnullable.OptionalNullable[string] {
+	if a == nil {
+		return nil
+	}
+	return a.ImageURL
+}
+
+func (a *AgentMessageItemContentInputImage) GetType() AgentMessageItemTypeInputImage {
+	if a == nil {
+		return AgentMessageItemTypeInputImage("")
+	}
+	return a.Type
+}
+
+type AgentMessageItemContentUnionType string
+
+const (
+	AgentMessageItemContentUnionTypeInputText        AgentMessageItemContentUnionType = "input_text"
+	AgentMessageItemContentUnionTypeInputImage       AgentMessageItemContentUnionType = "input_image"
+	AgentMessageItemContentUnionTypeEncryptedContent AgentMessageItemContentUnionType = "encrypted_content"
+)
+
+type AgentMessageItemContentUnion struct {
+	InputText                         *InputText                         `queryParam:"inline" union:"member"`
+	AgentMessageItemContentInputImage *AgentMessageItemContentInputImage `queryParam:"inline" union:"member"`
+	ContentEncryptedContent           *ContentEncryptedContent           `queryParam:"inline" union:"member"`
+
+	Type AgentMessageItemContentUnionType
+}
+
+func CreateAgentMessageItemContentUnionInputText(inputText InputText) AgentMessageItemContentUnion {
+	typ := AgentMessageItemContentUnionTypeInputText
+
+	typStr := InputTextType(typ)
+	inputText.Type = typStr
+
+	return AgentMessageItemContentUnion{
+		InputText: &inputText,
+		Type:      typ,
+	}
+}
+
+func CreateAgentMessageItemContentUnionInputImage(inputImage AgentMessageItemContentInputImage) AgentMessageItemContentUnion {
+	typ := AgentMessageItemContentUnionTypeInputImage
+
+	typStr := AgentMessageItemTypeInputImage(typ)
+	inputImage.Type = typStr
+
+	return AgentMessageItemContentUnion{
+		AgentMessageItemContentInputImage: &inputImage,
+		Type:                              typ,
+	}
+}
+
+func CreateAgentMessageItemContentUnionEncryptedContent(encryptedContent ContentEncryptedContent) AgentMessageItemContentUnion {
+	typ := AgentMessageItemContentUnionTypeEncryptedContent
+
+	typStr := TypeEncryptedContent(typ)
+	encryptedContent.Type = typStr
+
+	return AgentMessageItemContentUnion{
+		ContentEncryptedContent: &encryptedContent,
+		Type:                    typ,
+	}
+}
+
+func (u *AgentMessageItemContentUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = AgentMessageItemContentUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+	}
+
+	switch dis.Type {
+	case "input_text":
+		inputText := new(InputText)
+		if err := utils.UnmarshalJSON(data, &inputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_text", "InputText", "AgentMessageItemContentUnion", err)
+		}
+
+		u.InputText = inputText
+		u.Type = AgentMessageItemContentUnionTypeInputText
+		return nil
+	case "input_image":
+		agentMessageItemContentInputImage := new(AgentMessageItemContentInputImage)
+		if err := utils.UnmarshalJSON(data, &agentMessageItemContentInputImage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_image", "AgentMessageItemContentInputImage", "AgentMessageItemContentUnion", err)
+		}
+
+		u.AgentMessageItemContentInputImage = agentMessageItemContentInputImage
+		u.Type = AgentMessageItemContentUnionTypeInputImage
+		return nil
+	case "encrypted_content":
+		contentEncryptedContent := new(ContentEncryptedContent)
+		if err := utils.UnmarshalJSON(data, &contentEncryptedContent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == encrypted_content", "ContentEncryptedContent", "AgentMessageItemContentUnion", err)
+		}
+
+		u.ContentEncryptedContent = contentEncryptedContent
+		u.Type = AgentMessageItemContentUnionTypeEncryptedContent
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "AgentMessageItemContentUnion")
+}
+
+func (u AgentMessageItemContentUnion) MarshalJSON() ([]byte, error) {
+	if u.InputText != nil {
+		return utils.MarshalJSON(u.InputText, "", true)
+	}
+
+	if u.AgentMessageItemContentInputImage != nil {
+		return utils.MarshalJSON(u.AgentMessageItemContentInputImage, "", true)
+	}
+
+	if u.ContentEncryptedContent != nil {
+		return utils.MarshalJSON(u.ContentEncryptedContent, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "AgentMessageItemContentUnion")
+}
+
+type TypeAgentMessage string
+
+const (
+	TypeAgentMessageAgentMessage TypeAgentMessage = "agent_message"
+)
+
+func (e TypeAgentMessage) ToPointer() *TypeAgentMessage {
+	return &e
+}
+func (e *TypeAgentMessage) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "agent_message":
+		*e = TypeAgentMessage(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "TypeAgentMessage", v)
+	}
+}
+
+// AgentMessageItem - A message routed between agents in a multi-agent session
+type AgentMessageItem struct {
+	Agent                optionalnullable.OptionalNullable[Agent]  `json:"agent,omitzero"`
+	Author               string                                    `json:"author"`
+	Content              []AgentMessageItemContentUnion            `json:"content"`
+	ID                   optionalnullable.OptionalNullable[string] `json:"id,omitzero"`
+	Recipient            string                                    `json:"recipient"`
+	Type                 TypeAgentMessage                          `json:"type"`
+	AdditionalProperties map[string]any                            `additionalProperties:"true" json:"-"`
+}
+
+func (a AgentMessageItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(a, "", false)
+}
+
+func (a *AgentMessageItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &a, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *AgentMessageItem) GetAgent() optionalnullable.OptionalNullable[Agent] {
+	if a == nil {
+		return nil
+	}
+	return a.Agent
+}
+
+func (a *AgentMessageItem) GetAuthor() string {
+	if a == nil {
+		return ""
+	}
+	return a.Author
+}
+
+func (a *AgentMessageItem) GetContent() []AgentMessageItemContentUnion {
+	if a == nil {
+		return []AgentMessageItemContentUnion{}
+	}
+	return a.Content
+}
+
+func (a *AgentMessageItem) GetID() optionalnullable.OptionalNullable[string] {
+	if a == nil {
+		return nil
+	}
+	return a.ID
+}
+
+func (a *AgentMessageItem) GetRecipient() string {
+	if a == nil {
+		return ""
+	}
+	return a.Recipient
+}
+
+func (a *AgentMessageItem) GetType() TypeAgentMessage {
+	if a == nil {
+		return TypeAgentMessage("")
+	}
+	return a.Type
+}
+
+func (a *AgentMessageItem) GetAdditionalProperties() map[string]any {
+	if a == nil {
+		return nil
+	}
+	return a.AdditionalProperties
+}

@@ -1,0 +1,103 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type InputImageDetail string
+
+const (
+	InputImageDetailAuto     InputImageDetail = "auto"
+	InputImageDetailHigh     InputImageDetail = "high"
+	InputImageDetailLow      InputImageDetail = "low"
+	InputImageDetailOriginal InputImageDetail = "original"
+)
+
+func (e InputImageDetail) ToPointer() *InputImageDetail {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *InputImageDetail) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "high", "low", "original":
+			return true
+		}
+	}
+	return false
+}
+
+type InputImageType string
+
+const (
+	InputImageTypeInputImage InputImageType = "input_image"
+)
+
+func (e InputImageType) ToPointer() *InputImageType {
+	return &e
+}
+func (e *InputImageType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "input_image":
+		*e = InputImageType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputImageType", v)
+	}
+}
+
+// InputImage - Image input content item. Provide either an image_url (a URL or a base64 data URL) or the file_id of an uploaded image.
+type InputImage struct {
+	Detail   InputImageDetail                          `json:"detail"`
+	FileID   optionalnullable.OptionalNullable[string] `json:"file_id,omitzero"`
+	ImageURL optionalnullable.OptionalNullable[string] `json:"image_url,omitzero"`
+	Type     InputImageType                            `json:"type"`
+}
+
+func (i InputImage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *InputImage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *InputImage) GetDetail() InputImageDetail {
+	if i == nil {
+		return InputImageDetail("")
+	}
+	return i.Detail
+}
+
+func (i *InputImage) GetFileID() optionalnullable.OptionalNullable[string] {
+	if i == nil {
+		return nil
+	}
+	return i.FileID
+}
+
+func (i *InputImage) GetImageURL() optionalnullable.OptionalNullable[string] {
+	if i == nil {
+		return nil
+	}
+	return i.ImageURL
+}
+
+func (i *InputImage) GetType() InputImageType {
+	if i == nil {
+		return InputImageType("")
+	}
+	return i.Type
+}

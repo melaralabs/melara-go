@@ -1,0 +1,98 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+// Algorithm - Routing algorithm for this request. "capability" calls a small judge model to rate how demanding the task is, then picks the efficient or capable candidate. "stage" reads the tool-result history (errors, repeated failures, edits landing) and calls the judge only when those signals are undecided. "auto" is "stage" without the judge call. "random" picks one candidate at random. "composite" keeps the tier chosen on the last human turn and re-evaluates tool turns with the stage signals. "passthrough" serves the eligible candidates in the order Melara already ranked them, with no routing decision and no judge call. Omit this field to use the platform default, stage.
+type Algorithm string
+
+const (
+	AlgorithmCapability  Algorithm = "capability"
+	AlgorithmStage       Algorithm = "stage"
+	AlgorithmAuto        Algorithm = "auto"
+	AlgorithmRandom      Algorithm = "random"
+	AlgorithmComposite   Algorithm = "composite"
+	AlgorithmPassthrough Algorithm = "passthrough"
+)
+
+func (e Algorithm) ToPointer() *Algorithm {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *Algorithm) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "capability", "stage", "auto", "random", "composite", "passthrough":
+			return true
+		}
+	}
+	return false
+}
+
+type SwitchyardRouterPluginID string
+
+const (
+	SwitchyardRouterPluginIDSwitchyardRouter SwitchyardRouterPluginID = "switchyard-router"
+)
+
+func (e SwitchyardRouterPluginID) ToPointer() *SwitchyardRouterPluginID {
+	return &e
+}
+func (e *SwitchyardRouterPluginID) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "switchyard-router":
+		*e = SwitchyardRouterPluginID(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "SwitchyardRouterPluginID", v)
+	}
+}
+
+type SwitchyardRouterPlugin struct {
+	// Routing algorithm for this request. "capability" calls a small judge model to rate how demanding the task is, then picks the efficient or capable candidate. "stage" reads the tool-result history (errors, repeated failures, edits landing) and calls the judge only when those signals are undecided. "auto" is "stage" without the judge call. "random" picks one candidate at random. "composite" keeps the tier chosen on the last human turn and re-evaluates tool turns with the stage signals. "passthrough" serves the eligible candidates in the order Melara already ranked them, with no routing decision and no judge call. Omit this field to use the platform default, stage.
+	Algorithm *Algorithm               `json:"algorithm,omitzero"`
+	ID        SwitchyardRouterPluginID `json:"id"`
+	// The model that runs the judge call for the judge-backed algorithms ("capability", "stage", and "composite"). The model must support structured outputs and have a provider that your account and request settings allow. Otherwise, the request uses the platform default judge, google/gemini-3.5-flash-lite, or openai/gpt-4o-mini when the default does not fit either, and reports the reason in the routing metadata. The judge call is billed to you like any other request.
+	JudgeModel *string `json:"judge_model,omitzero"`
+}
+
+func (s SwitchyardRouterPlugin) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(s, "", false)
+}
+
+func (s *SwitchyardRouterPlugin) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &s, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *SwitchyardRouterPlugin) GetAlgorithm() *Algorithm {
+	if s == nil {
+		return nil
+	}
+	return s.Algorithm
+}
+
+func (s *SwitchyardRouterPlugin) GetID() SwitchyardRouterPluginID {
+	if s == nil {
+		return SwitchyardRouterPluginID("")
+	}
+	return s.ID
+}
+
+func (s *SwitchyardRouterPlugin) GetJudgeModel() *string {
+	if s == nil {
+		return nil
+	}
+	return s.JudgeModel
+}

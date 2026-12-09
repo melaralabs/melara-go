@@ -1,0 +1,24 @@
+package components
+
+// ReasoningMode - Selects the reasoning mode. `standard` is the default; `pro` engages deeper reasoning on models that support it, billed at standard token rates. Only supported by OpenAI GPT-5.6 and newer.
+type ReasoningMode string
+
+const (
+	ReasoningModeStandard ReasoningMode = "standard"
+	ReasoningModePro      ReasoningMode = "pro"
+)
+
+func (e ReasoningMode) ToPointer() *ReasoningMode {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ReasoningMode) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "standard", "pro":
+			return true
+		}
+	}
+	return false
+}

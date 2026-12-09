@@ -1,0 +1,78 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type WebSearchCallCompletedEventType string
+
+const (
+	WebSearchCallCompletedEventTypeResponseWebSearchCallCompleted WebSearchCallCompletedEventType = "response.web_search_call.completed"
+)
+
+func (e WebSearchCallCompletedEventType) ToPointer() *WebSearchCallCompletedEventType {
+	return &e
+}
+func (e *WebSearchCallCompletedEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.web_search_call.completed":
+		*e = WebSearchCallCompletedEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "WebSearchCallCompletedEventType", v)
+	}
+}
+
+// WebSearchCallCompletedEvent - Web search call completed
+type WebSearchCallCompletedEvent struct {
+	ItemID         string                          `json:"item_id"`
+	OutputIndex    int64                           `json:"output_index"`
+	SequenceNumber int64                           `json:"sequence_number"`
+	Type           WebSearchCallCompletedEventType `json:"type"`
+}
+
+func (w WebSearchCallCompletedEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(w, "", false)
+}
+
+func (w *WebSearchCallCompletedEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &w, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (w *WebSearchCallCompletedEvent) GetItemID() string {
+	if w == nil {
+		return ""
+	}
+	return w.ItemID
+}
+
+func (w *WebSearchCallCompletedEvent) GetOutputIndex() int64 {
+	if w == nil {
+		return 0
+	}
+	return w.OutputIndex
+}
+
+func (w *WebSearchCallCompletedEvent) GetSequenceNumber() int64 {
+	if w == nil {
+		return 0
+	}
+	return w.SequenceNumber
+}
+
+func (w *WebSearchCallCompletedEvent) GetType() WebSearchCallCompletedEventType {
+	if w == nil {
+		return WebSearchCallCompletedEventType("")
+	}
+	return w.Type
+}

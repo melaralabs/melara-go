@@ -1,0 +1,78 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type McpCallFailedEventType string
+
+const (
+	McpCallFailedEventTypeResponseMcpCallFailed McpCallFailedEventType = "response.mcp_call.failed"
+)
+
+func (e McpCallFailedEventType) ToPointer() *McpCallFailedEventType {
+	return &e
+}
+func (e *McpCallFailedEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.mcp_call.failed":
+		*e = McpCallFailedEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "McpCallFailedEventType", v)
+	}
+}
+
+// McpCallFailedEvent - Emitted when an MCP tool call fails.
+type McpCallFailedEvent struct {
+	ItemID         string                 `json:"item_id"`
+	OutputIndex    int64                  `json:"output_index"`
+	SequenceNumber int64                  `json:"sequence_number"`
+	Type           McpCallFailedEventType `json:"type"`
+}
+
+func (m McpCallFailedEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(m, "", false)
+}
+
+func (m *McpCallFailedEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &m, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (m *McpCallFailedEvent) GetItemID() string {
+	if m == nil {
+		return ""
+	}
+	return m.ItemID
+}
+
+func (m *McpCallFailedEvent) GetOutputIndex() int64 {
+	if m == nil {
+		return 0
+	}
+	return m.OutputIndex
+}
+
+func (m *McpCallFailedEvent) GetSequenceNumber() int64 {
+	if m == nil {
+		return 0
+	}
+	return m.SequenceNumber
+}
+
+func (m *McpCallFailedEvent) GetType() McpCallFailedEventType {
+	if m == nil {
+		return McpCallFailedEventType("")
+	}
+	return m.Type
+}

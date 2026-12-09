@@ -1,0 +1,104 @@
+package components
+
+import (
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type PreferredMaxLatencyType string
+
+const (
+	PreferredMaxLatencyTypeNumber                   PreferredMaxLatencyType = "number"
+	PreferredMaxLatencyTypePercentileLatencyCutoffs PreferredMaxLatencyType = "PercentileLatencyCutoffs"
+)
+
+// PreferredMaxLatency - Preferred maximum latency (in seconds). Can be a number (applies to p50) or an object with percentile-specific cutoffs. Endpoints above the threshold(s) may still be used, but are deprioritized in routing. When using fallback models, this may cause a fallback model to be used instead of the primary model if it meets the threshold.
+type PreferredMaxLatency struct {
+	Number                   *float64                  `queryParam:"inline" union:"member"`
+	PercentileLatencyCutoffs *PercentileLatencyCutoffs `queryParam:"inline" union:"member"`
+
+	Type PreferredMaxLatencyType
+}
+
+func CreatePreferredMaxLatencyNumber(number float64) PreferredMaxLatency {
+	typ := PreferredMaxLatencyTypeNumber
+
+	return PreferredMaxLatency{
+		Number: &number,
+		Type:   typ,
+	}
+}
+
+func CreatePreferredMaxLatencyPercentileLatencyCutoffs(percentileLatencyCutoffs PercentileLatencyCutoffs) PreferredMaxLatency {
+	typ := PreferredMaxLatencyTypePercentileLatencyCutoffs
+
+	return PreferredMaxLatency{
+		PercentileLatencyCutoffs: &percentileLatencyCutoffs,
+		Type:                     typ,
+	}
+}
+
+func (u *PreferredMaxLatency) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = PreferredMaxLatency{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var number float64 = float64(0)
+	if err := utils.UnmarshalJSON(data, &number, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  PreferredMaxLatencyTypeNumber,
+			Value: &number,
+		})
+	}
+
+	var percentileLatencyCutoffs PercentileLatencyCutoffs = PercentileLatencyCutoffs{}
+	if err := utils.UnmarshalJSON(data, &percentileLatencyCutoffs, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  PreferredMaxLatencyTypePercentileLatencyCutoffs,
+			Value: &percentileLatencyCutoffs,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "PreferredMaxLatency")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "PreferredMaxLatency")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(PreferredMaxLatencyType)
+	switch best.Type {
+	case PreferredMaxLatencyTypeNumber:
+		u.Number = best.Value.(*float64)
+		return nil
+	case PreferredMaxLatencyTypePercentileLatencyCutoffs:
+		u.PercentileLatencyCutoffs = best.Value.(*PercentileLatencyCutoffs)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "PreferredMaxLatency")
+}
+
+func (u PreferredMaxLatency) MarshalJSON() ([]byte, error) {
+	if u.Number != nil {
+		return utils.MarshalJSON(u.Number, "", true)
+	}
+
+	if u.PercentileLatencyCutoffs != nil {
+		return utils.MarshalJSON(u.PercentileLatencyCutoffs, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "PreferredMaxLatency")
+}

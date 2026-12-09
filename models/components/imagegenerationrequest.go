@@ -1,0 +1,319 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+// ImageGenerationRequestAspectRatio - Normalized aspect ratio of the generated image. Providers clamp to their supported subset.
+type ImageGenerationRequestAspectRatio string
+
+const (
+	ImageGenerationRequestAspectRatioEleven                     ImageGenerationRequestAspectRatio = "1:1"
+	ImageGenerationRequestAspectRatioTwelve                     ImageGenerationRequestAspectRatio = "1:2"
+	ImageGenerationRequestAspectRatioThirteen                   ImageGenerationRequestAspectRatio = "1:3"
+	ImageGenerationRequestAspectRatioFourteen                   ImageGenerationRequestAspectRatio = "1:4"
+	ImageGenerationRequestAspectRatioEighteen                   ImageGenerationRequestAspectRatio = "1:8"
+	ImageGenerationRequestAspectRatioTwentyOne                  ImageGenerationRequestAspectRatio = "2:1"
+	ImageGenerationRequestAspectRatioTwentyThree                ImageGenerationRequestAspectRatio = "2:3"
+	ImageGenerationRequestAspectRatioThirtyOne                  ImageGenerationRequestAspectRatio = "3:1"
+	ImageGenerationRequestAspectRatioTwoDot351                  ImageGenerationRequestAspectRatio = "2.35:1"
+	ImageGenerationRequestAspectRatioThirtyTwo                  ImageGenerationRequestAspectRatio = "3:2"
+	ImageGenerationRequestAspectRatioThirtyFour                 ImageGenerationRequestAspectRatio = "3:4"
+	ImageGenerationRequestAspectRatioFortyOne                   ImageGenerationRequestAspectRatio = "4:1"
+	ImageGenerationRequestAspectRatioFortyThree                 ImageGenerationRequestAspectRatio = "4:3"
+	ImageGenerationRequestAspectRatioFortyFive                  ImageGenerationRequestAspectRatio = "4:5"
+	ImageGenerationRequestAspectRatioFiftyTwo                   ImageGenerationRequestAspectRatio = "5:2"
+	ImageGenerationRequestAspectRatioFiftyFour                  ImageGenerationRequestAspectRatio = "5:4"
+	ImageGenerationRequestAspectRatioFiftySeven                 ImageGenerationRequestAspectRatio = "5:7"
+	ImageGenerationRequestAspectRatioSeventyFive                ImageGenerationRequestAspectRatio = "7:5"
+	ImageGenerationRequestAspectRatioEightyOne                  ImageGenerationRequestAspectRatio = "8:1"
+	ImageGenerationRequestAspectRatioNineHundredAndSixteen      ImageGenerationRequestAspectRatio = "9:16"
+	ImageGenerationRequestAspectRatioOneHundredAndSixtyNine     ImageGenerationRequestAspectRatio = "16:9"
+	ImageGenerationRequestAspectRatioNineHundredAndNineteenDot5 ImageGenerationRequestAspectRatio = "9:19.5"
+	ImageGenerationRequestAspectRatioNineteenDot59              ImageGenerationRequestAspectRatio = "19.5:9"
+	ImageGenerationRequestAspectRatioNineHundredAndTwenty       ImageGenerationRequestAspectRatio = "9:20"
+	ImageGenerationRequestAspectRatioTwoHundredAndNine          ImageGenerationRequestAspectRatio = "20:9"
+	ImageGenerationRequestAspectRatioNineHundredAndTwentyOne    ImageGenerationRequestAspectRatio = "9:21"
+	ImageGenerationRequestAspectRatioTwoHundredAndNineteen      ImageGenerationRequestAspectRatio = "21:9"
+	ImageGenerationRequestAspectRatioAuto                       ImageGenerationRequestAspectRatio = "auto"
+)
+
+func (e ImageGenerationRequestAspectRatio) ToPointer() *ImageGenerationRequestAspectRatio {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationRequestAspectRatio) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "1:1", "1:2", "1:3", "1:4", "1:8", "2:1", "2:3", "3:1", "2.35:1", "3:2", "3:4", "4:1", "4:3", "4:5", "5:2", "5:4", "5:7", "7:5", "8:1", "9:16", "16:9", "9:19.5", "19.5:9", "9:20", "20:9", "9:21", "21:9", "auto":
+			return true
+		}
+	}
+	return false
+}
+
+// ImageGenerationRequestBackground - Background treatment. `transparent` requires an output_format that supports alpha (png or webp).
+type ImageGenerationRequestBackground string
+
+const (
+	ImageGenerationRequestBackgroundAuto        ImageGenerationRequestBackground = "auto"
+	ImageGenerationRequestBackgroundTransparent ImageGenerationRequestBackground = "transparent"
+	ImageGenerationRequestBackgroundOpaque      ImageGenerationRequestBackground = "opaque"
+)
+
+func (e ImageGenerationRequestBackground) ToPointer() *ImageGenerationRequestBackground {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationRequestBackground) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "transparent", "opaque":
+			return true
+		}
+	}
+	return false
+}
+
+// ImageGenerationRequestOutputFormat - Encoding of the returned image bytes. Most models produce raster formats (png, jpeg, webp). SVG is supported by vectorization models (e.g. Quiver) — the SVG markup is UTF-8 base64-encoded in `b64_json`. GIF produces an animation on models that support it (OpenAI gpt-image-2.6; see `frame_count`).
+type ImageGenerationRequestOutputFormat string
+
+const (
+	ImageGenerationRequestOutputFormatPng  ImageGenerationRequestOutputFormat = "png"
+	ImageGenerationRequestOutputFormatJpeg ImageGenerationRequestOutputFormat = "jpeg"
+	ImageGenerationRequestOutputFormatWebp ImageGenerationRequestOutputFormat = "webp"
+	ImageGenerationRequestOutputFormatSvg  ImageGenerationRequestOutputFormat = "svg"
+	ImageGenerationRequestOutputFormatGif  ImageGenerationRequestOutputFormat = "gif"
+)
+
+func (e ImageGenerationRequestOutputFormat) ToPointer() *ImageGenerationRequestOutputFormat {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationRequestOutputFormat) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "png", "jpeg", "webp", "svg", "gif":
+			return true
+		}
+	}
+	return false
+}
+
+// ImageGenerationRequestQuality - Rendering quality. Providers without a quality knob ignore this.
+type ImageGenerationRequestQuality string
+
+const (
+	ImageGenerationRequestQualityAuto   ImageGenerationRequestQuality = "auto"
+	ImageGenerationRequestQualityLow    ImageGenerationRequestQuality = "low"
+	ImageGenerationRequestQualityMedium ImageGenerationRequestQuality = "medium"
+	ImageGenerationRequestQualityHigh   ImageGenerationRequestQuality = "high"
+	ImageGenerationRequestQualityXhigh  ImageGenerationRequestQuality = "xhigh"
+	ImageGenerationRequestQualityMax    ImageGenerationRequestQuality = "max"
+)
+
+func (e ImageGenerationRequestQuality) ToPointer() *ImageGenerationRequestQuality {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationRequestQuality) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "low", "medium", "high", "xhigh", "max":
+			return true
+		}
+	}
+	return false
+}
+
+// ImageGenerationRequestResolution - Normalized resolution tier of the generated image. Concrete pixel dimensions are derived per-provider.
+type ImageGenerationRequestResolution string
+
+const (
+	ImageGenerationRequestResolutionFiveHundredAndTwelve      ImageGenerationRequestResolution = "512"
+	ImageGenerationRequestResolutionSevenHundredAndSixtyEight ImageGenerationRequestResolution = "768"
+	ImageGenerationRequestResolutionOneK                      ImageGenerationRequestResolution = "1K"
+	ImageGenerationRequestResolutionOneDot5K                  ImageGenerationRequestResolution = "1.5K"
+	ImageGenerationRequestResolutionTwoK                      ImageGenerationRequestResolution = "2K"
+	ImageGenerationRequestResolutionFourK                     ImageGenerationRequestResolution = "4K"
+	ImageGenerationRequestResolutionEightK                    ImageGenerationRequestResolution = "8K"
+)
+
+func (e ImageGenerationRequestResolution) ToPointer() *ImageGenerationRequestResolution {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageGenerationRequestResolution) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "512", "768", "1K", "1.5K", "2K", "4K", "8K":
+			return true
+		}
+	}
+	return false
+}
+
+// ImageGenerationRequest - Image generation request input
+type ImageGenerationRequest struct {
+	Guardrails []string `json:"guardrails,omitzero"`
+	// Normalized aspect ratio of the generated image. Providers clamp to their supported subset.
+	AspectRatio *ImageGenerationRequestAspectRatio `json:"aspect_ratio,omitzero"`
+	// Background treatment. `transparent` requires an output_format that supports alpha (png or webp).
+	Background *ImageGenerationRequestBackground `json:"background,omitzero"`
+	// Reference images to guide image-to-image generation, as base64 data URLs or HTTP(S) URLs.
+	InputReferences []ContentPartImage `json:"input_references,omitzero"`
+	// The image generation model to use
+	Model string `json:"model"`
+	// Upper bound on the number of images to generate (1-10). Providers may return fewer images, and providers that only support single-image generation reject n > 1.
+	N *int64 `json:"n,omitzero"`
+	// Compression level (0-100) for jpeg/webp output. Ignored by providers without a compression knob; providers that honor it may reject it with other output formats (e.g. OpenAI requires output_format "jpeg" or "webp").
+	OutputCompression *int64 `json:"output_compression,omitzero"`
+	// Encoding of the returned image bytes. Most models produce raster formats (png, jpeg, webp). SVG is supported by vectorization models (e.g. Quiver) — the SVG markup is UTF-8 base64-encoded in `b64_json`. GIF produces an animation on models that support it (OpenAI gpt-image-2.6; see `frame_count`).
+	OutputFormat *ImageGenerationRequestOutputFormat `json:"output_format,omitzero"`
+	// Text description of the desired image
+	Prompt string `json:"prompt"`
+	// Rendering quality. Providers without a quality knob ignore this.
+	Quality *ImageGenerationRequestQuality `json:"quality,omitzero"`
+	// Normalized resolution tier of the generated image. Concrete pixel dimensions are derived per-provider.
+	Resolution *ImageGenerationRequestResolution `json:"resolution,omitzero"`
+	// If specified, the generation will sample deterministically, such that repeated requests with the same seed and parameters should return the same result. Determinism is not guaranteed for all providers.
+	Seed *int64 `json:"seed,omitzero"`
+	// A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent to the provider. If provided in both the request body and the x-session-id header, the body value takes precedence. Maximum of 256 characters.
+	SessionID *string `json:"session_id,omitzero"`
+	// Optional. A convenience shorthand for output dimensions — pass a tier ("2K", "4K") or explicit pixels ("2048x2048"). A tier size is equivalent to setting `resolution` and combines with `aspect_ratio`. Explicit pixel sizes are provider-dependent: providers that accept them treat the value as authoritative and reject a mismatched `resolution` or `aspect_ratio` alongside it with a 400. xAI and Sourceful V2/V2.5 reject explicit pixel sizes (use `resolution` and `aspect_ratio` there); Sourceful V2.6 supports them within its dimension limits and does not allow combining them with `resolution` or `aspect_ratio`.
+	Size *string `json:"size,omitzero"`
+	// If true, partial images are streamed as SSE events as they become available. Only supported by providers with native streaming (currently OpenAI). Non-streaming providers ignore this flag and return a buffered response.
+	Stream *bool `json:"stream,omitzero"`
+	// Metadata for observability and tracing. Known keys (trace_id, trace_name, span_name, generation_name, parent_span_id) have special handling. Additional keys are passed through as custom metadata to configured broadcast destinations.
+	Trace *TraceConfig `json:"trace,omitzero"`
+	// A stable identifier for your end-users. Used to help detect and prevent abuse. Never sent to providers verbatim: for providers whose data policy requires user IDs, it is folded into a hashed, per-account upstream user identifier.
+	User *string `json:"user,omitzero"`
+}
+
+func (i ImageGenerationRequest) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *ImageGenerationRequest) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *ImageGenerationRequest) GetAspectRatio() *ImageGenerationRequestAspectRatio {
+	if i == nil {
+		return nil
+	}
+	return i.AspectRatio
+}
+
+func (i *ImageGenerationRequest) GetBackground() *ImageGenerationRequestBackground {
+	if i == nil {
+		return nil
+	}
+	return i.Background
+}
+
+func (i *ImageGenerationRequest) GetInputReferences() []ContentPartImage {
+	if i == nil {
+		return nil
+	}
+	return i.InputReferences
+}
+
+func (i *ImageGenerationRequest) GetModel() string {
+	if i == nil {
+		return ""
+	}
+	return i.Model
+}
+
+func (i *ImageGenerationRequest) GetN() *int64 {
+	if i == nil {
+		return nil
+	}
+	return i.N
+}
+
+func (i *ImageGenerationRequest) GetOutputCompression() *int64 {
+	if i == nil {
+		return nil
+	}
+	return i.OutputCompression
+}
+
+func (i *ImageGenerationRequest) GetOutputFormat() *ImageGenerationRequestOutputFormat {
+	if i == nil {
+		return nil
+	}
+	return i.OutputFormat
+}
+
+func (i *ImageGenerationRequest) GetPrompt() string {
+	if i == nil {
+		return ""
+	}
+	return i.Prompt
+}
+
+func (i *ImageGenerationRequest) GetQuality() *ImageGenerationRequestQuality {
+	if i == nil {
+		return nil
+	}
+	return i.Quality
+}
+
+func (i *ImageGenerationRequest) GetResolution() *ImageGenerationRequestResolution {
+	if i == nil {
+		return nil
+	}
+	return i.Resolution
+}
+
+func (i *ImageGenerationRequest) GetSeed() *int64 {
+	if i == nil {
+		return nil
+	}
+	return i.Seed
+}
+
+func (i *ImageGenerationRequest) GetSessionID() *string {
+	if i == nil {
+		return nil
+	}
+	return i.SessionID
+}
+
+func (i *ImageGenerationRequest) GetSize() *string {
+	if i == nil {
+		return nil
+	}
+	return i.Size
+}
+
+func (i *ImageGenerationRequest) GetStream() *bool {
+	if i == nil {
+		return nil
+	}
+	return i.Stream
+}
+
+func (i *ImageGenerationRequest) GetTrace() *TraceConfig {
+	if i == nil {
+		return nil
+	}
+	return i.Trace
+}
+
+func (i *ImageGenerationRequest) GetUser() *string {
+	if i == nil {
+		return nil
+	}
+	return i.User
+}

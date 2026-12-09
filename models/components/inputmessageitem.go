@@ -1,0 +1,536 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type InputMessageItemDetail string
+
+const (
+	InputMessageItemDetailAuto     InputMessageItemDetail = "auto"
+	InputMessageItemDetailHigh     InputMessageItemDetail = "high"
+	InputMessageItemDetailLow      InputMessageItemDetail = "low"
+	InputMessageItemDetailOriginal InputMessageItemDetail = "original"
+)
+
+func (e InputMessageItemDetail) ToPointer() *InputMessageItemDetail {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *InputMessageItemDetail) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "high", "low", "original":
+			return true
+		}
+	}
+	return false
+}
+
+type InputMessageItemTypeInputImage string
+
+const (
+	InputMessageItemTypeInputImageInputImage InputMessageItemTypeInputImage = "input_image"
+)
+
+func (e InputMessageItemTypeInputImage) ToPointer() *InputMessageItemTypeInputImage {
+	return &e
+}
+func (e *InputMessageItemTypeInputImage) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "input_image":
+		*e = InputMessageItemTypeInputImage(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputMessageItemTypeInputImage", v)
+	}
+}
+
+// InputMessageItemContentInputImage - Image input content item. Provide either an image_url (a URL or a base64 data URL) or the file_id of an uploaded image.
+type InputMessageItemContentInputImage struct {
+	Detail   InputMessageItemDetail                    `json:"detail"`
+	FileID   optionalnullable.OptionalNullable[string] `json:"file_id,omitzero"`
+	ImageURL optionalnullable.OptionalNullable[string] `json:"image_url,omitzero"`
+	Type     InputMessageItemTypeInputImage            `json:"type"`
+}
+
+func (i InputMessageItemContentInputImage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *InputMessageItemContentInputImage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *InputMessageItemContentInputImage) GetDetail() InputMessageItemDetail {
+	if i == nil {
+		return InputMessageItemDetail("")
+	}
+	return i.Detail
+}
+
+func (i *InputMessageItemContentInputImage) GetFileID() optionalnullable.OptionalNullable[string] {
+	if i == nil {
+		return nil
+	}
+	return i.FileID
+}
+
+func (i *InputMessageItemContentInputImage) GetImageURL() optionalnullable.OptionalNullable[string] {
+	if i == nil {
+		return nil
+	}
+	return i.ImageURL
+}
+
+func (i *InputMessageItemContentInputImage) GetType() InputMessageItemTypeInputImage {
+	if i == nil {
+		return InputMessageItemTypeInputImage("")
+	}
+	return i.Type
+}
+
+type InputMessageItemContentUnionType string
+
+const (
+	InputMessageItemContentUnionTypeInputText  InputMessageItemContentUnionType = "input_text"
+	InputMessageItemContentUnionTypeInputImage InputMessageItemContentUnionType = "input_image"
+	InputMessageItemContentUnionTypeInputFile  InputMessageItemContentUnionType = "input_file"
+	InputMessageItemContentUnionTypeInputAudio InputMessageItemContentUnionType = "input_audio"
+	InputMessageItemContentUnionTypeInputVideo InputMessageItemContentUnionType = "input_video"
+)
+
+type InputMessageItemContentUnion struct {
+	InputText                         *InputText                         `queryParam:"inline" union:"member"`
+	InputMessageItemContentInputImage *InputMessageItemContentInputImage `queryParam:"inline" union:"member"`
+	InputFile                         *InputFile                         `queryParam:"inline" union:"member"`
+	InputAudio                        *InputAudio                        `queryParam:"inline" union:"member"`
+	InputVideo                        *InputVideo                        `queryParam:"inline" union:"member"`
+
+	Type InputMessageItemContentUnionType
+}
+
+func CreateInputMessageItemContentUnionInputText(inputText InputText) InputMessageItemContentUnion {
+	typ := InputMessageItemContentUnionTypeInputText
+
+	typStr := InputTextType(typ)
+	inputText.Type = typStr
+
+	return InputMessageItemContentUnion{
+		InputText: &inputText,
+		Type:      typ,
+	}
+}
+
+func CreateInputMessageItemContentUnionInputImage(inputImage InputMessageItemContentInputImage) InputMessageItemContentUnion {
+	typ := InputMessageItemContentUnionTypeInputImage
+
+	typStr := InputMessageItemTypeInputImage(typ)
+	inputImage.Type = typStr
+
+	return InputMessageItemContentUnion{
+		InputMessageItemContentInputImage: &inputImage,
+		Type:                              typ,
+	}
+}
+
+func CreateInputMessageItemContentUnionInputFile(inputFile InputFile) InputMessageItemContentUnion {
+	typ := InputMessageItemContentUnionTypeInputFile
+
+	typStr := InputFileType(typ)
+	inputFile.Type = typStr
+
+	return InputMessageItemContentUnion{
+		InputFile: &inputFile,
+		Type:      typ,
+	}
+}
+
+func CreateInputMessageItemContentUnionInputAudio(inputAudio InputAudio) InputMessageItemContentUnion {
+	typ := InputMessageItemContentUnionTypeInputAudio
+
+	typStr := InputAudioType(typ)
+	inputAudio.Type = typStr
+
+	return InputMessageItemContentUnion{
+		InputAudio: &inputAudio,
+		Type:       typ,
+	}
+}
+
+func CreateInputMessageItemContentUnionInputVideo(inputVideo InputVideo) InputMessageItemContentUnion {
+	typ := InputMessageItemContentUnionTypeInputVideo
+
+	typStr := InputVideoType(typ)
+	inputVideo.Type = typStr
+
+	return InputMessageItemContentUnion{
+		InputVideo: &inputVideo,
+		Type:       typ,
+	}
+}
+
+func (u *InputMessageItemContentUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = InputMessageItemContentUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+	}
+
+	switch dis.Type {
+	case "input_text":
+		inputText := new(InputText)
+		if err := utils.UnmarshalJSON(data, &inputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_text", "InputText", "InputMessageItemContentUnion", err)
+		}
+
+		u.InputText = inputText
+		u.Type = InputMessageItemContentUnionTypeInputText
+		return nil
+	case "input_image":
+		inputMessageItemContentInputImage := new(InputMessageItemContentInputImage)
+		if err := utils.UnmarshalJSON(data, &inputMessageItemContentInputImage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_image", "InputMessageItemContentInputImage", "InputMessageItemContentUnion", err)
+		}
+
+		u.InputMessageItemContentInputImage = inputMessageItemContentInputImage
+		u.Type = InputMessageItemContentUnionTypeInputImage
+		return nil
+	case "input_file":
+		inputFile := new(InputFile)
+		if err := utils.UnmarshalJSON(data, &inputFile, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_file", "InputFile", "InputMessageItemContentUnion", err)
+		}
+
+		u.InputFile = inputFile
+		u.Type = InputMessageItemContentUnionTypeInputFile
+		return nil
+	case "input_audio":
+		inputAudio := new(InputAudio)
+		if err := utils.UnmarshalJSON(data, &inputAudio, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_audio", "InputAudio", "InputMessageItemContentUnion", err)
+		}
+
+		u.InputAudio = inputAudio
+		u.Type = InputMessageItemContentUnionTypeInputAudio
+		return nil
+	case "input_video":
+		inputVideo := new(InputVideo)
+		if err := utils.UnmarshalJSON(data, &inputVideo, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_video", "InputVideo", "InputMessageItemContentUnion", err)
+		}
+
+		u.InputVideo = inputVideo
+		u.Type = InputMessageItemContentUnionTypeInputVideo
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "InputMessageItemContentUnion")
+}
+
+func (u InputMessageItemContentUnion) MarshalJSON() ([]byte, error) {
+	if u.InputText != nil {
+		return utils.MarshalJSON(u.InputText, "", true)
+	}
+
+	if u.InputMessageItemContentInputImage != nil {
+		return utils.MarshalJSON(u.InputMessageItemContentInputImage, "", true)
+	}
+
+	if u.InputFile != nil {
+		return utils.MarshalJSON(u.InputFile, "", true)
+	}
+
+	if u.InputAudio != nil {
+		return utils.MarshalJSON(u.InputAudio, "", true)
+	}
+
+	if u.InputVideo != nil {
+		return utils.MarshalJSON(u.InputVideo, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "InputMessageItemContentUnion")
+}
+
+type InputMessageItemRoleDeveloper string
+
+const (
+	InputMessageItemRoleDeveloperDeveloper InputMessageItemRoleDeveloper = "developer"
+)
+
+func (e InputMessageItemRoleDeveloper) ToPointer() *InputMessageItemRoleDeveloper {
+	return &e
+}
+func (e *InputMessageItemRoleDeveloper) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "developer":
+		*e = InputMessageItemRoleDeveloper(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputMessageItemRoleDeveloper", v)
+	}
+}
+
+type InputMessageItemRoleSystem string
+
+const (
+	InputMessageItemRoleSystemSystem InputMessageItemRoleSystem = "system"
+)
+
+func (e InputMessageItemRoleSystem) ToPointer() *InputMessageItemRoleSystem {
+	return &e
+}
+func (e *InputMessageItemRoleSystem) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "system":
+		*e = InputMessageItemRoleSystem(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputMessageItemRoleSystem", v)
+	}
+}
+
+type InputMessageItemRoleUser string
+
+const (
+	InputMessageItemRoleUserUser InputMessageItemRoleUser = "user"
+)
+
+func (e InputMessageItemRoleUser) ToPointer() *InputMessageItemRoleUser {
+	return &e
+}
+func (e *InputMessageItemRoleUser) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "user":
+		*e = InputMessageItemRoleUser(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputMessageItemRoleUser", v)
+	}
+}
+
+type InputMessageItemRoleUnionType string
+
+const (
+	InputMessageItemRoleUnionTypeInputMessageItemRoleUser      InputMessageItemRoleUnionType = "InputMessageItem_role_User"
+	InputMessageItemRoleUnionTypeInputMessageItemRoleSystem    InputMessageItemRoleUnionType = "InputMessageItem_role_System"
+	InputMessageItemRoleUnionTypeInputMessageItemRoleDeveloper InputMessageItemRoleUnionType = "InputMessageItem_role_Developer"
+)
+
+type InputMessageItemRoleUnion struct {
+	InputMessageItemRoleUser      *InputMessageItemRoleUser      `queryParam:"inline" union:"member"`
+	InputMessageItemRoleSystem    *InputMessageItemRoleSystem    `queryParam:"inline" union:"member"`
+	InputMessageItemRoleDeveloper *InputMessageItemRoleDeveloper `queryParam:"inline" union:"member"`
+
+	Type InputMessageItemRoleUnionType
+}
+
+func CreateInputMessageItemRoleUnionInputMessageItemRoleUser(inputMessageItemRoleUser InputMessageItemRoleUser) InputMessageItemRoleUnion {
+	typ := InputMessageItemRoleUnionTypeInputMessageItemRoleUser
+
+	return InputMessageItemRoleUnion{
+		InputMessageItemRoleUser: &inputMessageItemRoleUser,
+		Type:                     typ,
+	}
+}
+
+func CreateInputMessageItemRoleUnionInputMessageItemRoleSystem(inputMessageItemRoleSystem InputMessageItemRoleSystem) InputMessageItemRoleUnion {
+	typ := InputMessageItemRoleUnionTypeInputMessageItemRoleSystem
+
+	return InputMessageItemRoleUnion{
+		InputMessageItemRoleSystem: &inputMessageItemRoleSystem,
+		Type:                       typ,
+	}
+}
+
+func CreateInputMessageItemRoleUnionInputMessageItemRoleDeveloper(inputMessageItemRoleDeveloper InputMessageItemRoleDeveloper) InputMessageItemRoleUnion {
+	typ := InputMessageItemRoleUnionTypeInputMessageItemRoleDeveloper
+
+	return InputMessageItemRoleUnion{
+		InputMessageItemRoleDeveloper: &inputMessageItemRoleDeveloper,
+		Type:                          typ,
+	}
+}
+
+func (u *InputMessageItemRoleUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = InputMessageItemRoleUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var inputMessageItemRoleUser InputMessageItemRoleUser = InputMessageItemRoleUser("")
+	if err := utils.UnmarshalJSON(data, &inputMessageItemRoleUser, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  InputMessageItemRoleUnionTypeInputMessageItemRoleUser,
+			Value: &inputMessageItemRoleUser,
+		})
+	}
+
+	var inputMessageItemRoleSystem InputMessageItemRoleSystem = InputMessageItemRoleSystem("")
+	if err := utils.UnmarshalJSON(data, &inputMessageItemRoleSystem, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  InputMessageItemRoleUnionTypeInputMessageItemRoleSystem,
+			Value: &inputMessageItemRoleSystem,
+		})
+	}
+
+	var inputMessageItemRoleDeveloper InputMessageItemRoleDeveloper = InputMessageItemRoleDeveloper("")
+	if err := utils.UnmarshalJSON(data, &inputMessageItemRoleDeveloper, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  InputMessageItemRoleUnionTypeInputMessageItemRoleDeveloper,
+			Value: &inputMessageItemRoleDeveloper,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "InputMessageItemRoleUnion")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "InputMessageItemRoleUnion")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(InputMessageItemRoleUnionType)
+	switch best.Type {
+	case InputMessageItemRoleUnionTypeInputMessageItemRoleUser:
+		u.InputMessageItemRoleUser = best.Value.(*InputMessageItemRoleUser)
+		return nil
+	case InputMessageItemRoleUnionTypeInputMessageItemRoleSystem:
+		u.InputMessageItemRoleSystem = best.Value.(*InputMessageItemRoleSystem)
+		return nil
+	case InputMessageItemRoleUnionTypeInputMessageItemRoleDeveloper:
+		u.InputMessageItemRoleDeveloper = best.Value.(*InputMessageItemRoleDeveloper)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "InputMessageItemRoleUnion")
+}
+
+func (u InputMessageItemRoleUnion) MarshalJSON() ([]byte, error) {
+	if u.InputMessageItemRoleUser != nil {
+		return utils.MarshalJSON(u.InputMessageItemRoleUser, "", true)
+	}
+
+	if u.InputMessageItemRoleSystem != nil {
+		return utils.MarshalJSON(u.InputMessageItemRoleSystem, "", true)
+	}
+
+	if u.InputMessageItemRoleDeveloper != nil {
+		return utils.MarshalJSON(u.InputMessageItemRoleDeveloper, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "InputMessageItemRoleUnion")
+}
+
+type InputMessageItemTypeMessage string
+
+const (
+	InputMessageItemTypeMessageMessage InputMessageItemTypeMessage = "message"
+)
+
+func (e InputMessageItemTypeMessage) ToPointer() *InputMessageItemTypeMessage {
+	return &e
+}
+func (e *InputMessageItemTypeMessage) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "message":
+		*e = InputMessageItemTypeMessage(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputMessageItemTypeMessage", v)
+	}
+}
+
+type InputMessageItem struct {
+	Content optionalnullable.OptionalNullable[[]InputMessageItemContentUnion] `json:"content,omitzero"`
+	ID      *string                                                           `json:"id,omitzero"`
+	Role    InputMessageItemRoleUnion                                         `json:"role"`
+	Type    *InputMessageItemTypeMessage                                      `json:"type,omitzero"`
+}
+
+func (i InputMessageItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *InputMessageItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *InputMessageItem) GetContent() optionalnullable.OptionalNullable[[]InputMessageItemContentUnion] {
+	if i == nil {
+		return nil
+	}
+	return i.Content
+}
+
+func (i *InputMessageItem) GetID() *string {
+	if i == nil {
+		return nil
+	}
+	return i.ID
+}
+
+func (i *InputMessageItem) GetRole() InputMessageItemRoleUnion {
+	if i == nil {
+		return InputMessageItemRoleUnion{}
+	}
+	return i.Role
+}
+
+func (i *InputMessageItem) GetType() *InputMessageItemTypeMessage {
+	if i == nil {
+		return nil
+	}
+	return i.Type
+}

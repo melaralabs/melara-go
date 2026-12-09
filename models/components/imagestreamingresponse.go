@@ -1,0 +1,220 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ImageStreamingResponseDataType string
+
+const (
+	ImageStreamingResponseDataTypeImageGenerationPartialImage ImageStreamingResponseDataType = "image_generation.partial_image"
+	ImageStreamingResponseDataTypeImageGenerationTextChunk    ImageStreamingResponseDataType = "image_generation.text_chunk"
+	ImageStreamingResponseDataTypeImageGenerationCompleted    ImageStreamingResponseDataType = "image_generation.completed"
+	ImageStreamingResponseDataTypeError                       ImageStreamingResponseDataType = "error"
+	ImageStreamingResponseDataTypeUnknown                     ImageStreamingResponseDataType = "UNKNOWN"
+)
+
+type ImageStreamingResponseData struct {
+	ImageGenPartialImageEvent *ImageGenPartialImageEvent `queryParam:"inline" union:"member"`
+	ImageGenTextChunkEvent    *ImageGenTextChunkEvent    `queryParam:"inline" union:"member"`
+	ImageGenCompletedEvent    *ImageGenCompletedEvent    `queryParam:"inline" union:"member"`
+	ImageGenStreamErrorEvent  *ImageGenStreamErrorEvent  `queryParam:"inline" union:"member"`
+	UnknownRaw                json.RawMessage            `json:"-" union:"unknown"`
+
+	Type ImageStreamingResponseDataType
+}
+
+func CreateImageStreamingResponseDataImageGenerationPartialImage(imageGenerationPartialImage ImageGenPartialImageEvent) ImageStreamingResponseData {
+	typ := ImageStreamingResponseDataTypeImageGenerationPartialImage
+
+	typStr := ImageGenPartialImageEventType(typ)
+	imageGenerationPartialImage.Type = typStr
+
+	return ImageStreamingResponseData{
+		ImageGenPartialImageEvent: &imageGenerationPartialImage,
+		Type:                      typ,
+	}
+}
+
+func CreateImageStreamingResponseDataImageGenerationTextChunk(imageGenerationTextChunk ImageGenTextChunkEvent) ImageStreamingResponseData {
+	typ := ImageStreamingResponseDataTypeImageGenerationTextChunk
+
+	typStr := ImageGenTextChunkEventType(typ)
+	imageGenerationTextChunk.Type = typStr
+
+	return ImageStreamingResponseData{
+		ImageGenTextChunkEvent: &imageGenerationTextChunk,
+		Type:                   typ,
+	}
+}
+
+func CreateImageStreamingResponseDataImageGenerationCompleted(imageGenerationCompleted ImageGenCompletedEvent) ImageStreamingResponseData {
+	typ := ImageStreamingResponseDataTypeImageGenerationCompleted
+
+	typStr := ImageGenCompletedEventType(typ)
+	imageGenerationCompleted.Type = typStr
+
+	return ImageStreamingResponseData{
+		ImageGenCompletedEvent: &imageGenerationCompleted,
+		Type:                   typ,
+	}
+}
+
+func CreateImageStreamingResponseDataError(errorT ImageGenStreamErrorEvent) ImageStreamingResponseData {
+	typ := ImageStreamingResponseDataTypeError
+
+	typStr := ImageGenStreamErrorEventType(typ)
+	errorT.Type = typStr
+
+	return ImageStreamingResponseData{
+		ImageGenStreamErrorEvent: &errorT,
+		Type:                     typ,
+	}
+}
+
+func CreateImageStreamingResponseDataUnknown(raw json.RawMessage) ImageStreamingResponseData {
+	return ImageStreamingResponseData{
+		UnknownRaw: raw,
+		Type:       ImageStreamingResponseDataTypeUnknown,
+	}
+}
+
+func (u ImageStreamingResponseData) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u ImageStreamingResponseData) IsUnknown() bool {
+	return u.Type == ImageStreamingResponseDataTypeUnknown
+}
+
+func (u *ImageStreamingResponseData) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ImageStreamingResponseData{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ImageStreamingResponseDataTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ImageStreamingResponseDataTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "image_generation.partial_image":
+		imageGenPartialImageEvent := new(ImageGenPartialImageEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenPartialImageEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == image_generation.partial_image", "ImageGenPartialImageEvent", "ImageStreamingResponseData", err)
+		}
+
+		u.ImageGenPartialImageEvent = imageGenPartialImageEvent
+		u.Type = ImageStreamingResponseDataTypeImageGenerationPartialImage
+		return nil
+	case "image_generation.text_chunk":
+		imageGenTextChunkEvent := new(ImageGenTextChunkEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenTextChunkEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == image_generation.text_chunk", "ImageGenTextChunkEvent", "ImageStreamingResponseData", err)
+		}
+
+		u.ImageGenTextChunkEvent = imageGenTextChunkEvent
+		u.Type = ImageStreamingResponseDataTypeImageGenerationTextChunk
+		return nil
+	case "image_generation.completed":
+		imageGenCompletedEvent := new(ImageGenCompletedEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenCompletedEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == image_generation.completed", "ImageGenCompletedEvent", "ImageStreamingResponseData", err)
+		}
+
+		u.ImageGenCompletedEvent = imageGenCompletedEvent
+		u.Type = ImageStreamingResponseDataTypeImageGenerationCompleted
+		return nil
+	case "error":
+		imageGenStreamErrorEvent := new(ImageGenStreamErrorEvent)
+		if err := utils.UnmarshalJSON(data, &imageGenStreamErrorEvent, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == error", "ImageGenStreamErrorEvent", "ImageStreamingResponseData", err)
+		}
+
+		u.ImageGenStreamErrorEvent = imageGenStreamErrorEvent
+		u.Type = ImageStreamingResponseDataTypeError
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ImageStreamingResponseDataTypeUnknown
+		return nil
+	}
+
+}
+
+func (u ImageStreamingResponseData) MarshalJSON() ([]byte, error) {
+	if u.ImageGenPartialImageEvent != nil {
+		return utils.MarshalJSON(u.ImageGenPartialImageEvent, "", true)
+	}
+
+	if u.ImageGenTextChunkEvent != nil {
+		return utils.MarshalJSON(u.ImageGenTextChunkEvent, "", true)
+	}
+
+	if u.ImageGenCompletedEvent != nil {
+		return utils.MarshalJSON(u.ImageGenCompletedEvent, "", true)
+	}
+
+	if u.ImageGenStreamErrorEvent != nil {
+		return utils.MarshalJSON(u.ImageGenStreamErrorEvent, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ImageStreamingResponseData")
+}
+
+type ImageStreamingResponse struct {
+	Data ImageStreamingResponseData `json:"data"`
+}
+
+func (i *ImageStreamingResponse) GetData() ImageStreamingResponseData {
+	if i == nil {
+		return ImageStreamingResponseData{}
+	}
+	return i.Data
+}
+
+func (i *ImageStreamingResponse) GetDataImageGenerationPartialImage() *ImageGenPartialImageEvent {
+	return i.GetData().ImageGenPartialImageEvent
+}
+
+func (i *ImageStreamingResponse) GetDataImageGenerationTextChunk() *ImageGenTextChunkEvent {
+	return i.GetData().ImageGenTextChunkEvent
+}
+
+func (i *ImageStreamingResponse) GetDataImageGenerationCompleted() *ImageGenCompletedEvent {
+	return i.GetData().ImageGenCompletedEvent
+}
+
+func (i *ImageStreamingResponse) GetDataError() *ImageGenStreamErrorEvent {
+	return i.GetData().ImageGenStreamErrorEvent
+}
+
+func (i ImageStreamingResponse) GetEventEncoding(event string) (string, error) {
+	return "application/json", nil
+}

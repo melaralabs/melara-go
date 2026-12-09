@@ -1,0 +1,54 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ApplyPatchServerToolType string
+
+const (
+	ApplyPatchServerToolTypeApplyPatch ApplyPatchServerToolType = "apply_patch"
+)
+
+func (e ApplyPatchServerToolType) ToPointer() *ApplyPatchServerToolType {
+	return &e
+}
+func (e *ApplyPatchServerToolType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "apply_patch":
+		*e = ApplyPatchServerToolType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ApplyPatchServerToolType", v)
+	}
+}
+
+// ApplyPatchServerTool - Apply patch tool configuration
+type ApplyPatchServerTool struct {
+	Type ApplyPatchServerToolType `json:"type"`
+}
+
+func (a ApplyPatchServerTool) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(a, "", false)
+}
+
+func (a *ApplyPatchServerTool) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &a, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *ApplyPatchServerTool) GetType() ApplyPatchServerToolType {
+	if a == nil {
+		return ApplyPatchServerToolType("")
+	}
+	return a.Type
+}

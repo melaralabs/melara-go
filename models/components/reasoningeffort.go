@@ -1,0 +1,28 @@
+package components
+
+type ReasoningEffort string
+
+const (
+	ReasoningEffortMax     ReasoningEffort = "max"
+	ReasoningEffortXhigh   ReasoningEffort = "xhigh"
+	ReasoningEffortHigh    ReasoningEffort = "high"
+	ReasoningEffortMedium  ReasoningEffort = "medium"
+	ReasoningEffortLow     ReasoningEffort = "low"
+	ReasoningEffortMinimal ReasoningEffort = "minimal"
+	ReasoningEffortNone    ReasoningEffort = "none"
+)
+
+func (e ReasoningEffort) ToPointer() *ReasoningEffort {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ReasoningEffort) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "max", "xhigh", "high", "medium", "low", "minimal", "none":
+			return true
+		}
+	}
+	return false
+}

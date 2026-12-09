@@ -1,0 +1,24 @@
+package components
+
+// ApplyPatchCallStatus - Lifecycle state of an `apply_patch_call` output item.
+type ApplyPatchCallStatus string
+
+const (
+	ApplyPatchCallStatusInProgress ApplyPatchCallStatus = "in_progress"
+	ApplyPatchCallStatusCompleted  ApplyPatchCallStatus = "completed"
+)
+
+func (e ApplyPatchCallStatus) ToPointer() *ApplyPatchCallStatus {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ApplyPatchCallStatus) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "in_progress", "completed":
+			return true
+		}
+	}
+	return false
+}

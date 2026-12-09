@@ -1,0 +1,26 @@
+package components
+
+type ChatFinishReasonEnum string
+
+const (
+	ChatFinishReasonEnumToolCalls     ChatFinishReasonEnum = "tool_calls"
+	ChatFinishReasonEnumStop          ChatFinishReasonEnum = "stop"
+	ChatFinishReasonEnumLength        ChatFinishReasonEnum = "length"
+	ChatFinishReasonEnumContentFilter ChatFinishReasonEnum = "content_filter"
+	ChatFinishReasonEnumError         ChatFinishReasonEnum = "error"
+)
+
+func (e ChatFinishReasonEnum) ToPointer() *ChatFinishReasonEnum {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ChatFinishReasonEnum) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "tool_calls", "stop", "length", "content_filter", "error":
+			return true
+		}
+	}
+	return false
+}

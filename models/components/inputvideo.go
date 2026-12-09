@@ -1,0 +1,95 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+// InputVideoProcessing - Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini).
+type InputVideoProcessing string
+
+const (
+	InputVideoProcessingAgentic InputVideoProcessing = "agentic"
+	InputVideoProcessingStatic  InputVideoProcessing = "static"
+)
+
+func (e InputVideoProcessing) ToPointer() *InputVideoProcessing {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *InputVideoProcessing) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "agentic", "static":
+			return true
+		}
+	}
+	return false
+}
+
+type InputVideoType string
+
+const (
+	InputVideoTypeInputVideo InputVideoType = "input_video"
+)
+
+func (e InputVideoType) ToPointer() *InputVideoType {
+	return &e
+}
+func (e *InputVideoType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "input_video":
+		*e = InputVideoType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "InputVideoType", v)
+	}
+}
+
+// InputVideo - Video input content item
+type InputVideo struct {
+	// Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini).
+	Processing *InputVideoProcessing `json:"processing,omitzero"`
+	Type       InputVideoType        `json:"type"`
+	// A base64 data URL or remote URL that resolves to a video file
+	VideoURL string `json:"video_url"`
+}
+
+func (i InputVideo) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *InputVideo) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *InputVideo) GetProcessing() *InputVideoProcessing {
+	if i == nil {
+		return nil
+	}
+	return i.Processing
+}
+
+func (i *InputVideo) GetType() InputVideoType {
+	if i == nil {
+		return InputVideoType("")
+	}
+	return i.Type
+}
+
+func (i *InputVideo) GetVideoURL() string {
+	if i == nil {
+		return ""
+	}
+	return i.VideoURL
+}

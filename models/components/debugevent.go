@@ -1,0 +1,162 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type DebugEventEvent string
+
+const (
+	DebugEventEventAdapterRequest          DebugEventEvent = "adapter_request"
+	DebugEventEventUpstreamHeadersReceived DebugEventEvent = "upstream_headers_received"
+	DebugEventEventFirstTokenReceived      DebugEventEvent = "first_token_received"
+	DebugEventEventUpstreamBodyEnded       DebugEventEvent = "upstream_body_ended"
+)
+
+func (e DebugEventEvent) ToPointer() *DebugEventEvent {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *DebugEventEvent) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "adapter_request", "upstream_headers_received", "first_token_received", "upstream_body_ended":
+			return true
+		}
+	}
+	return false
+}
+
+type DebugEventTimings struct {
+	EpochMs int64           `json:"epoch_ms"`
+	Event   DebugEventEvent `json:"event"`
+	StartMs int64           `json:"start_ms"`
+}
+
+func (d DebugEventTimings) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(d, "", false)
+}
+
+func (d *DebugEventTimings) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &d, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (d *DebugEventTimings) GetEpochMs() int64 {
+	if d == nil {
+		return 0
+	}
+	return d.EpochMs
+}
+
+func (d *DebugEventTimings) GetEvent() DebugEventEvent {
+	if d == nil {
+		return DebugEventEvent("")
+	}
+	return d.Event
+}
+
+func (d *DebugEventTimings) GetStartMs() int64 {
+	if d == nil {
+		return 0
+	}
+	return d.StartMs
+}
+
+type DebugEventDebug struct {
+	EchoUpstreamBody map[string]any     `json:"echo_upstream_body,omitzero"`
+	Timings          *DebugEventTimings `json:"timings,omitzero"`
+}
+
+func (d DebugEventDebug) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(d, "", false)
+}
+
+func (d *DebugEventDebug) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &d, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (d *DebugEventDebug) GetEchoUpstreamBody() map[string]any {
+	if d == nil {
+		return nil
+	}
+	return d.EchoUpstreamBody
+}
+
+func (d *DebugEventDebug) GetTimings() *DebugEventTimings {
+	if d == nil {
+		return nil
+	}
+	return d.Timings
+}
+
+type DebugEventType string
+
+const (
+	DebugEventTypeResponseDebug DebugEventType = "response.debug"
+)
+
+func (e DebugEventType) ToPointer() *DebugEventType {
+	return &e
+}
+func (e *DebugEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.debug":
+		*e = DebugEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "DebugEventType", v)
+	}
+}
+
+// DebugEvent - Debug event emitted when debug.echo_upstream_body is true. Contains the transformed upstream request body or timing milestones.
+type DebugEvent struct {
+	Debug          DebugEventDebug `json:"debug"`
+	SequenceNumber int64           `json:"sequence_number"`
+	Type           DebugEventType  `json:"type"`
+}
+
+func (d DebugEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(d, "", false)
+}
+
+func (d *DebugEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &d, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (d *DebugEvent) GetDebug() DebugEventDebug {
+	if d == nil {
+		return DebugEventDebug{}
+	}
+	return d.Debug
+}
+
+func (d *DebugEvent) GetSequenceNumber() int64 {
+	if d == nil {
+		return 0
+	}
+	return d.SequenceNumber
+}
+
+func (d *DebugEvent) GetType() DebugEventType {
+	if d == nil {
+		return DebugEventType("")
+	}
+	return d.Type
+}

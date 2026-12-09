@@ -1,0 +1,163 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ApplyPatchCallOperationType string
+
+const (
+	ApplyPatchCallOperationTypeCreateFile ApplyPatchCallOperationType = "create_file"
+	ApplyPatchCallOperationTypeDeleteFile ApplyPatchCallOperationType = "delete_file"
+	ApplyPatchCallOperationTypeUpdateFile ApplyPatchCallOperationType = "update_file"
+	ApplyPatchCallOperationTypeUnknown    ApplyPatchCallOperationType = "UNKNOWN"
+)
+
+// ApplyPatchCallOperation - The patch operation requested by an `apply_patch_call`. `create_file` and `update_file` carry a V4A diff; `delete_file` omits it.
+type ApplyPatchCallOperation struct {
+	ApplyPatchCreateFileOperation *ApplyPatchCreateFileOperation `queryParam:"inline" union:"member"`
+	ApplyPatchUpdateFileOperation *ApplyPatchUpdateFileOperation `queryParam:"inline" union:"member"`
+	ApplyPatchDeleteFileOperation *ApplyPatchDeleteFileOperation `queryParam:"inline" union:"member"`
+	UnknownRaw                    json.RawMessage                `json:"-" union:"unknown"`
+
+	Type ApplyPatchCallOperationType
+}
+
+func CreateApplyPatchCallOperationCreateFile(createFile ApplyPatchCreateFileOperation) ApplyPatchCallOperation {
+	typ := ApplyPatchCallOperationTypeCreateFile
+
+	typStr := ApplyPatchCreateFileOperationType(typ)
+	createFile.Type = typStr
+
+	return ApplyPatchCallOperation{
+		ApplyPatchCreateFileOperation: &createFile,
+		Type:                          typ,
+	}
+}
+
+func CreateApplyPatchCallOperationDeleteFile(deleteFile ApplyPatchDeleteFileOperation) ApplyPatchCallOperation {
+	typ := ApplyPatchCallOperationTypeDeleteFile
+
+	typStr := ApplyPatchDeleteFileOperationType(typ)
+	deleteFile.Type = typStr
+
+	return ApplyPatchCallOperation{
+		ApplyPatchDeleteFileOperation: &deleteFile,
+		Type:                          typ,
+	}
+}
+
+func CreateApplyPatchCallOperationUpdateFile(updateFile ApplyPatchUpdateFileOperation) ApplyPatchCallOperation {
+	typ := ApplyPatchCallOperationTypeUpdateFile
+
+	typStr := ApplyPatchUpdateFileOperationType(typ)
+	updateFile.Type = typStr
+
+	return ApplyPatchCallOperation{
+		ApplyPatchUpdateFileOperation: &updateFile,
+		Type:                          typ,
+	}
+}
+
+func CreateApplyPatchCallOperationUnknown(raw json.RawMessage) ApplyPatchCallOperation {
+	return ApplyPatchCallOperation{
+		UnknownRaw: raw,
+		Type:       ApplyPatchCallOperationTypeUnknown,
+	}
+}
+
+func (u ApplyPatchCallOperation) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u ApplyPatchCallOperation) IsUnknown() bool {
+	return u.Type == ApplyPatchCallOperationTypeUnknown
+}
+
+func (u *ApplyPatchCallOperation) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ApplyPatchCallOperation{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ApplyPatchCallOperationTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ApplyPatchCallOperationTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "create_file":
+		applyPatchCreateFileOperation := new(ApplyPatchCreateFileOperation)
+		if err := utils.UnmarshalJSON(data, &applyPatchCreateFileOperation, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == create_file", "ApplyPatchCreateFileOperation", "ApplyPatchCallOperation", err)
+		}
+
+		u.ApplyPatchCreateFileOperation = applyPatchCreateFileOperation
+		u.Type = ApplyPatchCallOperationTypeCreateFile
+		return nil
+	case "delete_file":
+		applyPatchDeleteFileOperation := new(ApplyPatchDeleteFileOperation)
+		if err := utils.UnmarshalJSON(data, &applyPatchDeleteFileOperation, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == delete_file", "ApplyPatchDeleteFileOperation", "ApplyPatchCallOperation", err)
+		}
+
+		u.ApplyPatchDeleteFileOperation = applyPatchDeleteFileOperation
+		u.Type = ApplyPatchCallOperationTypeDeleteFile
+		return nil
+	case "update_file":
+		applyPatchUpdateFileOperation := new(ApplyPatchUpdateFileOperation)
+		if err := utils.UnmarshalJSON(data, &applyPatchUpdateFileOperation, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == update_file", "ApplyPatchUpdateFileOperation", "ApplyPatchCallOperation", err)
+		}
+
+		u.ApplyPatchUpdateFileOperation = applyPatchUpdateFileOperation
+		u.Type = ApplyPatchCallOperationTypeUpdateFile
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = ApplyPatchCallOperationTypeUnknown
+		return nil
+	}
+
+}
+
+func (u ApplyPatchCallOperation) MarshalJSON() ([]byte, error) {
+	if u.ApplyPatchCreateFileOperation != nil {
+		return utils.MarshalJSON(u.ApplyPatchCreateFileOperation, "", true)
+	}
+
+	if u.ApplyPatchUpdateFileOperation != nil {
+		return utils.MarshalJSON(u.ApplyPatchUpdateFileOperation, "", true)
+	}
+
+	if u.ApplyPatchDeleteFileOperation != nil {
+		return utils.MarshalJSON(u.ApplyPatchDeleteFileOperation, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ApplyPatchCallOperation")
+}

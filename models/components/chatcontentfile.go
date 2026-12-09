@@ -1,0 +1,103 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ChatContentFileFile struct {
+	// File content as base64 data URL or URL
+	FileData *string `json:"file_data,omitzero"`
+	// File ID for previously uploaded files
+	FileID *string `json:"file_id,omitzero"`
+	// Original filename
+	Filename *string `json:"filename,omitzero"`
+}
+
+func (c ChatContentFileFile) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatContentFileFile) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatContentFileFile) GetFileData() *string {
+	if c == nil {
+		return nil
+	}
+	return c.FileData
+}
+
+func (c *ChatContentFileFile) GetFileID() *string {
+	if c == nil {
+		return nil
+	}
+	return c.FileID
+}
+
+func (c *ChatContentFileFile) GetFilename() *string {
+	if c == nil {
+		return nil
+	}
+	return c.Filename
+}
+
+type ChatContentFileType string
+
+const (
+	ChatContentFileTypeFile ChatContentFileType = "file"
+)
+
+func (e ChatContentFileType) ToPointer() *ChatContentFileType {
+	return &e
+}
+func (e *ChatContentFileType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "file":
+		*e = ChatContentFileType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ChatContentFileType", v)
+	}
+}
+
+// ChatContentFile - File content part for document processing
+type ChatContentFile struct {
+	File ChatContentFileFile `json:"file"`
+	Type ChatContentFileType `json:"type"`
+}
+
+func (c ChatContentFile) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatContentFile) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatContentFile) GetFile() ChatContentFileFile {
+	if c == nil {
+		return ChatContentFileFile{}
+	}
+	return c.File
+}
+
+func (c *ChatContentFile) GetType() ChatContentFileType {
+	if c == nil {
+		return ChatContentFileType("")
+	}
+	return c.Type
+}

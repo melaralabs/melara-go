@@ -1,0 +1,86 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type CustomToolCallInputDoneEventType string
+
+const (
+	CustomToolCallInputDoneEventTypeResponseCustomToolCallInputDone CustomToolCallInputDoneEventType = "response.custom_tool_call_input.done"
+)
+
+func (e CustomToolCallInputDoneEventType) ToPointer() *CustomToolCallInputDoneEventType {
+	return &e
+}
+func (e *CustomToolCallInputDoneEventType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "response.custom_tool_call_input.done":
+		*e = CustomToolCallInputDoneEventType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "CustomToolCallInputDoneEventType", v)
+	}
+}
+
+// CustomToolCallInputDoneEvent - Event emitted when a custom tool call's freeform input streaming is complete. Mirrors `response.function_call_arguments.done` but for `custom` tools.
+type CustomToolCallInputDoneEvent struct {
+	Input          string                           `json:"input"`
+	ItemID         string                           `json:"item_id"`
+	OutputIndex    int64                            `json:"output_index"`
+	SequenceNumber int64                            `json:"sequence_number"`
+	Type           CustomToolCallInputDoneEventType `json:"type"`
+}
+
+func (c CustomToolCallInputDoneEvent) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *CustomToolCallInputDoneEvent) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *CustomToolCallInputDoneEvent) GetInput() string {
+	if c == nil {
+		return ""
+	}
+	return c.Input
+}
+
+func (c *CustomToolCallInputDoneEvent) GetItemID() string {
+	if c == nil {
+		return ""
+	}
+	return c.ItemID
+}
+
+func (c *CustomToolCallInputDoneEvent) GetOutputIndex() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.OutputIndex
+}
+
+func (c *CustomToolCallInputDoneEvent) GetSequenceNumber() int64 {
+	if c == nil {
+		return 0
+	}
+	return c.SequenceNumber
+}
+
+func (c *CustomToolCallInputDoneEvent) GetType() CustomToolCallInputDoneEventType {
+	if c == nil {
+		return CustomToolCallInputDoneEventType("")
+	}
+	return c.Type
+}

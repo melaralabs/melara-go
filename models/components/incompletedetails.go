@@ -1,0 +1,49 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type IncompleteDetailsReason string
+
+const (
+	IncompleteDetailsReasonMaxOutputTokens IncompleteDetailsReason = "max_output_tokens"
+	IncompleteDetailsReasonContentFilter   IncompleteDetailsReason = "content_filter"
+)
+
+func (e IncompleteDetailsReason) ToPointer() *IncompleteDetailsReason {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *IncompleteDetailsReason) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "max_output_tokens", "content_filter":
+			return true
+		}
+	}
+	return false
+}
+
+type IncompleteDetails struct {
+	Reason *IncompleteDetailsReason `json:"reason,omitzero"`
+}
+
+func (i IncompleteDetails) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(i, "", false)
+}
+
+func (i *IncompleteDetails) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &i, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (i *IncompleteDetails) GetReason() *IncompleteDetailsReason {
+	if i == nil {
+		return nil
+	}
+	return i.Reason
+}

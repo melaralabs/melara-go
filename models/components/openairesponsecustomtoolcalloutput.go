@@ -1,0 +1,327 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type OpenAIResponseCustomToolCallOutputOutput1Type string
+
+const (
+	OpenAIResponseCustomToolCallOutputOutput1TypeInputFile  OpenAIResponseCustomToolCallOutputOutput1Type = "input_file"
+	OpenAIResponseCustomToolCallOutputOutput1TypeInputImage OpenAIResponseCustomToolCallOutputOutput1Type = "input_image"
+	OpenAIResponseCustomToolCallOutputOutput1TypeInputText  OpenAIResponseCustomToolCallOutputOutput1Type = "input_text"
+	OpenAIResponseCustomToolCallOutputOutput1TypeUnknown    OpenAIResponseCustomToolCallOutputOutput1Type = "UNKNOWN"
+)
+
+type OpenAIResponseCustomToolCallOutputOutput1 struct {
+	InputText  *InputText      `queryParam:"inline" union:"member"`
+	InputImage *InputImage     `queryParam:"inline" union:"member"`
+	InputFile  *InputFile      `queryParam:"inline" union:"member"`
+	UnknownRaw json.RawMessage `json:"-" union:"unknown"`
+
+	Type OpenAIResponseCustomToolCallOutputOutput1Type
+}
+
+func CreateOpenAIResponseCustomToolCallOutputOutput1InputFile(inputFile InputFile) OpenAIResponseCustomToolCallOutputOutput1 {
+	typ := OpenAIResponseCustomToolCallOutputOutput1TypeInputFile
+
+	typStr := InputFileType(typ)
+	inputFile.Type = typStr
+
+	return OpenAIResponseCustomToolCallOutputOutput1{
+		InputFile: &inputFile,
+		Type:      typ,
+	}
+}
+
+func CreateOpenAIResponseCustomToolCallOutputOutput1InputImage(inputImage InputImage) OpenAIResponseCustomToolCallOutputOutput1 {
+	typ := OpenAIResponseCustomToolCallOutputOutput1TypeInputImage
+
+	typStr := InputImageType(typ)
+	inputImage.Type = typStr
+
+	return OpenAIResponseCustomToolCallOutputOutput1{
+		InputImage: &inputImage,
+		Type:       typ,
+	}
+}
+
+func CreateOpenAIResponseCustomToolCallOutputOutput1InputText(inputText InputText) OpenAIResponseCustomToolCallOutputOutput1 {
+	typ := OpenAIResponseCustomToolCallOutputOutput1TypeInputText
+
+	typStr := InputTextType(typ)
+	inputText.Type = typStr
+
+	return OpenAIResponseCustomToolCallOutputOutput1{
+		InputText: &inputText,
+		Type:      typ,
+	}
+}
+
+func CreateOpenAIResponseCustomToolCallOutputOutput1Unknown(raw json.RawMessage) OpenAIResponseCustomToolCallOutputOutput1 {
+	return OpenAIResponseCustomToolCallOutputOutput1{
+		UnknownRaw: raw,
+		Type:       OpenAIResponseCustomToolCallOutputOutput1TypeUnknown,
+	}
+}
+
+func (u OpenAIResponseCustomToolCallOutputOutput1) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u OpenAIResponseCustomToolCallOutputOutput1) IsUnknown() bool {
+	return u.Type == OpenAIResponseCustomToolCallOutputOutput1TypeUnknown
+}
+
+func (u *OpenAIResponseCustomToolCallOutputOutput1) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OpenAIResponseCustomToolCallOutputOutput1{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenAIResponseCustomToolCallOutputOutput1TypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenAIResponseCustomToolCallOutputOutput1TypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "input_file":
+		inputFile := new(InputFile)
+		if err := utils.UnmarshalJSON(data, &inputFile, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_file", "InputFile", "OpenAIResponseCustomToolCallOutputOutput1", err)
+		}
+
+		u.InputFile = inputFile
+		u.Type = OpenAIResponseCustomToolCallOutputOutput1TypeInputFile
+		return nil
+	case "input_image":
+		inputImage := new(InputImage)
+		if err := utils.UnmarshalJSON(data, &inputImage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_image", "InputImage", "OpenAIResponseCustomToolCallOutputOutput1", err)
+		}
+
+		u.InputImage = inputImage
+		u.Type = OpenAIResponseCustomToolCallOutputOutput1TypeInputImage
+		return nil
+	case "input_text":
+		inputText := new(InputText)
+		if err := utils.UnmarshalJSON(data, &inputText, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == input_text", "InputText", "OpenAIResponseCustomToolCallOutputOutput1", err)
+		}
+
+		u.InputText = inputText
+		u.Type = OpenAIResponseCustomToolCallOutputOutput1TypeInputText
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = OpenAIResponseCustomToolCallOutputOutput1TypeUnknown
+		return nil
+	}
+
+}
+
+func (u OpenAIResponseCustomToolCallOutputOutput1) MarshalJSON() ([]byte, error) {
+	if u.InputText != nil {
+		return utils.MarshalJSON(u.InputText, "", true)
+	}
+
+	if u.InputImage != nil {
+		return utils.MarshalJSON(u.InputImage, "", true)
+	}
+
+	if u.InputFile != nil {
+		return utils.MarshalJSON(u.InputFile, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OpenAIResponseCustomToolCallOutputOutput1")
+}
+
+type OpenAIResponseCustomToolCallOutputOutput2Type string
+
+const (
+	OpenAIResponseCustomToolCallOutputOutput2TypeStr                                              OpenAIResponseCustomToolCallOutputOutput2Type = "str"
+	OpenAIResponseCustomToolCallOutputOutput2TypeArrayOfOpenAIResponseCustomToolCallOutputOutput1 OpenAIResponseCustomToolCallOutputOutput2Type = "arrayOfOpenAIResponseCustomToolCallOutputOutput1"
+)
+
+type OpenAIResponseCustomToolCallOutputOutput2 struct {
+	Str                                              *string                                     `queryParam:"inline" union:"member"`
+	ArrayOfOpenAIResponseCustomToolCallOutputOutput1 []OpenAIResponseCustomToolCallOutputOutput1 `queryParam:"inline" union:"member"`
+
+	Type OpenAIResponseCustomToolCallOutputOutput2Type
+}
+
+func CreateOpenAIResponseCustomToolCallOutputOutput2Str(str string) OpenAIResponseCustomToolCallOutputOutput2 {
+	typ := OpenAIResponseCustomToolCallOutputOutput2TypeStr
+
+	return OpenAIResponseCustomToolCallOutputOutput2{
+		Str:  &str,
+		Type: typ,
+	}
+}
+
+func CreateOpenAIResponseCustomToolCallOutputOutput2ArrayOfOpenAIResponseCustomToolCallOutputOutput1(arrayOfOpenAIResponseCustomToolCallOutputOutput1 []OpenAIResponseCustomToolCallOutputOutput1) OpenAIResponseCustomToolCallOutputOutput2 {
+	typ := OpenAIResponseCustomToolCallOutputOutput2TypeArrayOfOpenAIResponseCustomToolCallOutputOutput1
+
+	return OpenAIResponseCustomToolCallOutputOutput2{
+		ArrayOfOpenAIResponseCustomToolCallOutputOutput1: arrayOfOpenAIResponseCustomToolCallOutputOutput1,
+		Type: typ,
+	}
+}
+
+func (u *OpenAIResponseCustomToolCallOutputOutput2) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OpenAIResponseCustomToolCallOutputOutput2{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var str string = ""
+	if err := utils.UnmarshalJSON(data, &str, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OpenAIResponseCustomToolCallOutputOutput2TypeStr,
+			Value: &str,
+		})
+	}
+
+	var arrayOfOpenAIResponseCustomToolCallOutputOutput1 []OpenAIResponseCustomToolCallOutputOutput1 = []OpenAIResponseCustomToolCallOutputOutput1{}
+	if err := utils.UnmarshalJSON(data, &arrayOfOpenAIResponseCustomToolCallOutputOutput1, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OpenAIResponseCustomToolCallOutputOutput2TypeArrayOfOpenAIResponseCustomToolCallOutputOutput1,
+			Value: arrayOfOpenAIResponseCustomToolCallOutputOutput1,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OpenAIResponseCustomToolCallOutputOutput2")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OpenAIResponseCustomToolCallOutputOutput2")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(OpenAIResponseCustomToolCallOutputOutput2Type)
+	switch best.Type {
+	case OpenAIResponseCustomToolCallOutputOutput2TypeStr:
+		u.Str = best.Value.(*string)
+		return nil
+	case OpenAIResponseCustomToolCallOutputOutput2TypeArrayOfOpenAIResponseCustomToolCallOutputOutput1:
+		u.ArrayOfOpenAIResponseCustomToolCallOutputOutput1 = best.Value.([]OpenAIResponseCustomToolCallOutputOutput1)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OpenAIResponseCustomToolCallOutputOutput2")
+}
+
+func (u OpenAIResponseCustomToolCallOutputOutput2) MarshalJSON() ([]byte, error) {
+	if u.Str != nil {
+		return utils.MarshalJSON(u.Str, "", true)
+	}
+
+	if u.ArrayOfOpenAIResponseCustomToolCallOutputOutput1 != nil {
+		return utils.MarshalJSON(u.ArrayOfOpenAIResponseCustomToolCallOutputOutput1, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OpenAIResponseCustomToolCallOutputOutput2")
+}
+
+type OpenAIResponseCustomToolCallOutputType string
+
+const (
+	OpenAIResponseCustomToolCallOutputTypeCustomToolCallOutput OpenAIResponseCustomToolCallOutputType = "custom_tool_call_output"
+)
+
+func (e OpenAIResponseCustomToolCallOutputType) ToPointer() *OpenAIResponseCustomToolCallOutputType {
+	return &e
+}
+func (e *OpenAIResponseCustomToolCallOutputType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "custom_tool_call_output":
+		*e = OpenAIResponseCustomToolCallOutputType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OpenAIResponseCustomToolCallOutputType", v)
+	}
+}
+
+type OpenAIResponseCustomToolCallOutput struct {
+	CallID string                                    `json:"call_id"`
+	ID     *string                                   `json:"id,omitzero"`
+	Output OpenAIResponseCustomToolCallOutputOutput2 `json:"output"`
+	Type   OpenAIResponseCustomToolCallOutputType    `json:"type"`
+}
+
+func (o OpenAIResponseCustomToolCallOutput) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OpenAIResponseCustomToolCallOutput) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OpenAIResponseCustomToolCallOutput) GetCallID() string {
+	if o == nil {
+		return ""
+	}
+	return o.CallID
+}
+
+func (o *OpenAIResponseCustomToolCallOutput) GetID() *string {
+	if o == nil {
+		return nil
+	}
+	return o.ID
+}
+
+func (o *OpenAIResponseCustomToolCallOutput) GetOutput() OpenAIResponseCustomToolCallOutputOutput2 {
+	if o == nil {
+		return OpenAIResponseCustomToolCallOutputOutput2{}
+	}
+	return o.Output
+}
+
+func (o *OpenAIResponseCustomToolCallOutput) GetType() OpenAIResponseCustomToolCallOutputType {
+	if o == nil {
+		return OpenAIResponseCustomToolCallOutputType("")
+	}
+	return o.Type
+}

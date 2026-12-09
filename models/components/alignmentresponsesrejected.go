@@ -1,0 +1,459 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type AlignmentResponsesRejectedType string
+
+const (
+	AlignmentResponsesRejectedTypeApplyPatchCall      AlignmentResponsesRejectedType = "apply_patch_call"
+	AlignmentResponsesRejectedTypeCodeInterpreterCall AlignmentResponsesRejectedType = "code_interpreter_call"
+	AlignmentResponsesRejectedTypeCompaction          AlignmentResponsesRejectedType = "compaction"
+	AlignmentResponsesRejectedTypeCustomToolCall      AlignmentResponsesRejectedType = "custom_tool_call"
+	AlignmentResponsesRejectedTypeFileSearchCall      AlignmentResponsesRejectedType = "file_search_call"
+	AlignmentResponsesRejectedTypeFunctionCall        AlignmentResponsesRejectedType = "function_call"
+	AlignmentResponsesRejectedTypeImageGenerationCall AlignmentResponsesRejectedType = "image_generation_call"
+	AlignmentResponsesRejectedTypeMcpApprovalRequest  AlignmentResponsesRejectedType = "mcp_approval_request"
+	AlignmentResponsesRejectedTypeMcpCall             AlignmentResponsesRejectedType = "mcp_call"
+	AlignmentResponsesRejectedTypeMcpListTools        AlignmentResponsesRejectedType = "mcp_list_tools"
+	AlignmentResponsesRejectedTypeMessage             AlignmentResponsesRejectedType = "message"
+	AlignmentResponsesRejectedTypeReasoning           AlignmentResponsesRejectedType = "reasoning"
+	AlignmentResponsesRejectedTypeToolSearchCall      AlignmentResponsesRejectedType = "tool_search_call"
+	AlignmentResponsesRejectedTypeWebSearchCall       AlignmentResponsesRejectedType = "web_search_call"
+	AlignmentResponsesRejectedTypeUnknown             AlignmentResponsesRejectedType = "UNKNOWN"
+)
+
+type AlignmentResponsesRejected struct {
+	OutputMessage                 *OutputMessage                 `queryParam:"inline" union:"member"`
+	OutputItemReasoning           *OutputItemReasoning           `queryParam:"inline" union:"member"`
+	OutputItemFunctionCall        *OutputItemFunctionCall        `queryParam:"inline" union:"member"`
+	OutputItemCustomToolCall      *OutputItemCustomToolCall      `queryParam:"inline" union:"member"`
+	OutputItemWebSearchCall       *OutputItemWebSearchCall       `queryParam:"inline" union:"member"`
+	OutputItemFileSearchCall      *OutputItemFileSearchCall      `queryParam:"inline" union:"member"`
+	OutputItemImageGenerationCall *OutputItemImageGenerationCall `queryParam:"inline" union:"member"`
+	OutputItemApplyPatchCall      *OutputItemApplyPatchCall      `queryParam:"inline" union:"member"`
+	OutputItemCodeInterpreterCall *OutputItemCodeInterpreterCall `queryParam:"inline" union:"member"`
+	OutputItemCompaction          *OutputItemCompaction          `queryParam:"inline" union:"member"`
+	OutputItemMcpListTools        *OutputItemMcpListTools        `queryParam:"inline" union:"member"`
+	OutputItemMcpCall             *OutputItemMcpCall             `queryParam:"inline" union:"member"`
+	OutputItemMcpApprovalRequest  *OutputItemMcpApprovalRequest  `queryParam:"inline" union:"member"`
+	OutputItemToolSearchCall      *OutputItemToolSearchCall      `queryParam:"inline" union:"member"`
+	UnknownRaw                    json.RawMessage                `json:"-" union:"unknown"`
+
+	Type AlignmentResponsesRejectedType
+}
+
+func CreateAlignmentResponsesRejectedApplyPatchCall(applyPatchCall OutputItemApplyPatchCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeApplyPatchCall
+
+	typStr := OutputItemApplyPatchCallType(typ)
+	applyPatchCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemApplyPatchCall: &applyPatchCall,
+		Type:                     typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedCodeInterpreterCall(codeInterpreterCall OutputItemCodeInterpreterCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeCodeInterpreterCall
+
+	typStr := OutputItemCodeInterpreterCallType(typ)
+	codeInterpreterCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemCodeInterpreterCall: &codeInterpreterCall,
+		Type:                          typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedCompaction(compaction OutputItemCompaction) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeCompaction
+
+	typStr := OutputItemCompactionType(typ)
+	compaction.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemCompaction: &compaction,
+		Type:                 typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedCustomToolCall(customToolCall OutputItemCustomToolCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeCustomToolCall
+
+	typStr := OutputItemCustomToolCallType(typ)
+	customToolCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemCustomToolCall: &customToolCall,
+		Type:                     typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedFileSearchCall(fileSearchCall OutputItemFileSearchCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeFileSearchCall
+
+	typStr := OutputItemFileSearchCallType(typ)
+	fileSearchCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemFileSearchCall: &fileSearchCall,
+		Type:                     typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedFunctionCall(functionCall OutputItemFunctionCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeFunctionCall
+
+	typStr := OutputItemFunctionCallType(typ)
+	functionCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemFunctionCall: &functionCall,
+		Type:                   typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedImageGenerationCall(imageGenerationCall OutputItemImageGenerationCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeImageGenerationCall
+
+	typStr := OutputItemImageGenerationCallType(typ)
+	imageGenerationCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemImageGenerationCall: &imageGenerationCall,
+		Type:                          typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedMcpApprovalRequest(mcpApprovalRequest OutputItemMcpApprovalRequest) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeMcpApprovalRequest
+
+	typStr := OutputItemMcpApprovalRequestType(typ)
+	mcpApprovalRequest.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemMcpApprovalRequest: &mcpApprovalRequest,
+		Type:                         typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedMcpCall(mcpCall OutputItemMcpCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeMcpCall
+
+	typStr := OutputItemMcpCallTypeMcpCall(typ)
+	mcpCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemMcpCall: &mcpCall,
+		Type:              typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedMcpListTools(mcpListTools OutputItemMcpListTools) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeMcpListTools
+
+	typStr := OutputItemMcpListToolsType(typ)
+	mcpListTools.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemMcpListTools: &mcpListTools,
+		Type:                   typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedMessage(message OutputMessage) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeMessage
+
+	typStr := OutputMessageType(typ)
+	message.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputMessage: &message,
+		Type:          typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedReasoning(reasoning OutputItemReasoning) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeReasoning
+
+	typStr := OutputItemReasoningType(typ)
+	reasoning.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemReasoning: &reasoning,
+		Type:                typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedToolSearchCall(toolSearchCall OutputItemToolSearchCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeToolSearchCall
+
+	typStr := OutputItemToolSearchCallType(typ)
+	toolSearchCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemToolSearchCall: &toolSearchCall,
+		Type:                     typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedWebSearchCall(webSearchCall OutputItemWebSearchCall) AlignmentResponsesRejected {
+	typ := AlignmentResponsesRejectedTypeWebSearchCall
+
+	typStr := OutputItemWebSearchCallTypeWebSearchCall(typ)
+	webSearchCall.Type = typStr
+
+	return AlignmentResponsesRejected{
+		OutputItemWebSearchCall: &webSearchCall,
+		Type:                    typ,
+	}
+}
+
+func CreateAlignmentResponsesRejectedUnknown(raw json.RawMessage) AlignmentResponsesRejected {
+	return AlignmentResponsesRejected{
+		UnknownRaw: raw,
+		Type:       AlignmentResponsesRejectedTypeUnknown,
+	}
+}
+
+func (u AlignmentResponsesRejected) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u AlignmentResponsesRejected) IsUnknown() bool {
+	return u.Type == AlignmentResponsesRejectedTypeUnknown
+}
+
+func (u *AlignmentResponsesRejected) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = AlignmentResponsesRejected{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = AlignmentResponsesRejectedTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = AlignmentResponsesRejectedTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "apply_patch_call":
+		outputItemApplyPatchCall := new(OutputItemApplyPatchCall)
+		if err := utils.UnmarshalJSON(data, &outputItemApplyPatchCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == apply_patch_call", "OutputItemApplyPatchCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemApplyPatchCall = outputItemApplyPatchCall
+		u.Type = AlignmentResponsesRejectedTypeApplyPatchCall
+		return nil
+	case "code_interpreter_call":
+		outputItemCodeInterpreterCall := new(OutputItemCodeInterpreterCall)
+		if err := utils.UnmarshalJSON(data, &outputItemCodeInterpreterCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == code_interpreter_call", "OutputItemCodeInterpreterCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemCodeInterpreterCall = outputItemCodeInterpreterCall
+		u.Type = AlignmentResponsesRejectedTypeCodeInterpreterCall
+		return nil
+	case "compaction":
+		outputItemCompaction := new(OutputItemCompaction)
+		if err := utils.UnmarshalJSON(data, &outputItemCompaction, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == compaction", "OutputItemCompaction", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemCompaction = outputItemCompaction
+		u.Type = AlignmentResponsesRejectedTypeCompaction
+		return nil
+	case "custom_tool_call":
+		outputItemCustomToolCall := new(OutputItemCustomToolCall)
+		if err := utils.UnmarshalJSON(data, &outputItemCustomToolCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == custom_tool_call", "OutputItemCustomToolCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemCustomToolCall = outputItemCustomToolCall
+		u.Type = AlignmentResponsesRejectedTypeCustomToolCall
+		return nil
+	case "file_search_call":
+		outputItemFileSearchCall := new(OutputItemFileSearchCall)
+		if err := utils.UnmarshalJSON(data, &outputItemFileSearchCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == file_search_call", "OutputItemFileSearchCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemFileSearchCall = outputItemFileSearchCall
+		u.Type = AlignmentResponsesRejectedTypeFileSearchCall
+		return nil
+	case "function_call":
+		outputItemFunctionCall := new(OutputItemFunctionCall)
+		if err := utils.UnmarshalJSON(data, &outputItemFunctionCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == function_call", "OutputItemFunctionCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemFunctionCall = outputItemFunctionCall
+		u.Type = AlignmentResponsesRejectedTypeFunctionCall
+		return nil
+	case "image_generation_call":
+		outputItemImageGenerationCall := new(OutputItemImageGenerationCall)
+		if err := utils.UnmarshalJSON(data, &outputItemImageGenerationCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == image_generation_call", "OutputItemImageGenerationCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemImageGenerationCall = outputItemImageGenerationCall
+		u.Type = AlignmentResponsesRejectedTypeImageGenerationCall
+		return nil
+	case "mcp_approval_request":
+		outputItemMcpApprovalRequest := new(OutputItemMcpApprovalRequest)
+		if err := utils.UnmarshalJSON(data, &outputItemMcpApprovalRequest, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == mcp_approval_request", "OutputItemMcpApprovalRequest", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemMcpApprovalRequest = outputItemMcpApprovalRequest
+		u.Type = AlignmentResponsesRejectedTypeMcpApprovalRequest
+		return nil
+	case "mcp_call":
+		outputItemMcpCall := new(OutputItemMcpCall)
+		if err := utils.UnmarshalJSON(data, &outputItemMcpCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == mcp_call", "OutputItemMcpCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemMcpCall = outputItemMcpCall
+		u.Type = AlignmentResponsesRejectedTypeMcpCall
+		return nil
+	case "mcp_list_tools":
+		outputItemMcpListTools := new(OutputItemMcpListTools)
+		if err := utils.UnmarshalJSON(data, &outputItemMcpListTools, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == mcp_list_tools", "OutputItemMcpListTools", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemMcpListTools = outputItemMcpListTools
+		u.Type = AlignmentResponsesRejectedTypeMcpListTools
+		return nil
+	case "message":
+		outputMessage := new(OutputMessage)
+		if err := utils.UnmarshalJSON(data, &outputMessage, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == message", "OutputMessage", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputMessage = outputMessage
+		u.Type = AlignmentResponsesRejectedTypeMessage
+		return nil
+	case "reasoning":
+		outputItemReasoning := new(OutputItemReasoning)
+		if err := utils.UnmarshalJSON(data, &outputItemReasoning, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == reasoning", "OutputItemReasoning", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemReasoning = outputItemReasoning
+		u.Type = AlignmentResponsesRejectedTypeReasoning
+		return nil
+	case "tool_search_call":
+		outputItemToolSearchCall := new(OutputItemToolSearchCall)
+		if err := utils.UnmarshalJSON(data, &outputItemToolSearchCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == tool_search_call", "OutputItemToolSearchCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemToolSearchCall = outputItemToolSearchCall
+		u.Type = AlignmentResponsesRejectedTypeToolSearchCall
+		return nil
+	case "web_search_call":
+		outputItemWebSearchCall := new(OutputItemWebSearchCall)
+		if err := utils.UnmarshalJSON(data, &outputItemWebSearchCall, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == web_search_call", "OutputItemWebSearchCall", "AlignmentResponsesRejected", err)
+		}
+
+		u.OutputItemWebSearchCall = outputItemWebSearchCall
+		u.Type = AlignmentResponsesRejectedTypeWebSearchCall
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = AlignmentResponsesRejectedTypeUnknown
+		return nil
+	}
+
+}
+
+func (u AlignmentResponsesRejected) MarshalJSON() ([]byte, error) {
+	if u.OutputMessage != nil {
+		return utils.MarshalJSON(u.OutputMessage, "", true)
+	}
+
+	if u.OutputItemReasoning != nil {
+		return utils.MarshalJSON(u.OutputItemReasoning, "", true)
+	}
+
+	if u.OutputItemFunctionCall != nil {
+		return utils.MarshalJSON(u.OutputItemFunctionCall, "", true)
+	}
+
+	if u.OutputItemCustomToolCall != nil {
+		return utils.MarshalJSON(u.OutputItemCustomToolCall, "", true)
+	}
+
+	if u.OutputItemWebSearchCall != nil {
+		return utils.MarshalJSON(u.OutputItemWebSearchCall, "", true)
+	}
+
+	if u.OutputItemFileSearchCall != nil {
+		return utils.MarshalJSON(u.OutputItemFileSearchCall, "", true)
+	}
+
+	if u.OutputItemImageGenerationCall != nil {
+		return utils.MarshalJSON(u.OutputItemImageGenerationCall, "", true)
+	}
+
+	if u.OutputItemApplyPatchCall != nil {
+		return utils.MarshalJSON(u.OutputItemApplyPatchCall, "", true)
+	}
+
+	if u.OutputItemCodeInterpreterCall != nil {
+		return utils.MarshalJSON(u.OutputItemCodeInterpreterCall, "", true)
+	}
+
+	if u.OutputItemCompaction != nil {
+		return utils.MarshalJSON(u.OutputItemCompaction, "", true)
+	}
+
+	if u.OutputItemMcpListTools != nil {
+		return utils.MarshalJSON(u.OutputItemMcpListTools, "", true)
+	}
+
+	if u.OutputItemMcpCall != nil {
+		return utils.MarshalJSON(u.OutputItemMcpCall, "", true)
+	}
+
+	if u.OutputItemMcpApprovalRequest != nil {
+		return utils.MarshalJSON(u.OutputItemMcpApprovalRequest, "", true)
+	}
+
+	if u.OutputItemToolSearchCall != nil {
+		return utils.MarshalJSON(u.OutputItemToolSearchCall, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "AlignmentResponsesRejected")
+}

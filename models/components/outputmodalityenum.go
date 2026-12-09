@@ -1,0 +1,23 @@
+package components
+
+type OutputModalityEnum string
+
+const (
+	OutputModalityEnumText  OutputModalityEnum = "text"
+	OutputModalityEnumImage OutputModalityEnum = "image"
+)
+
+func (e OutputModalityEnum) ToPointer() *OutputModalityEnum {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *OutputModalityEnum) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "text", "image":
+			return true
+		}
+	}
+	return false
+}

@@ -1,0 +1,28 @@
+package components
+
+// WebSearchEngineEnum - Which search engine to use. "auto" (default) uses native if the provider supports it, otherwise Exa. "native" forces the provider's built-in search. "exa" forces the Exa search API. "firecrawl" uses the Firecrawl search API. "parallel" uses the Parallel search API. "perplexity" uses the Perplexity Search API (raw ranked results).
+type WebSearchEngineEnum string
+
+const (
+	WebSearchEngineEnumNative     WebSearchEngineEnum = "native"
+	WebSearchEngineEnumExa        WebSearchEngineEnum = "exa"
+	WebSearchEngineEnumParallel   WebSearchEngineEnum = "parallel"
+	WebSearchEngineEnumFirecrawl  WebSearchEngineEnum = "firecrawl"
+	WebSearchEngineEnumPerplexity WebSearchEngineEnum = "perplexity"
+	WebSearchEngineEnumAuto       WebSearchEngineEnum = "auto"
+)
+
+func (e WebSearchEngineEnum) ToPointer() *WebSearchEngineEnum {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *WebSearchEngineEnum) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "native", "exa", "parallel", "firecrawl", "perplexity", "auto":
+			return true
+		}
+	}
+	return false
+}

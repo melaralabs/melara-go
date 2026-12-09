@@ -1,0 +1,12 @@
+package components
+
+type Security struct {
+	APIKey *string `security:"scheme,type=http,subtype=bearer,name=Authorization,env=melara_api_key"`
+}
+
+func (s *Security) GetAPIKey() *string {
+	if s == nil {
+		return nil
+	}
+	return s.APIKey
+}

@@ -1,0 +1,63 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type PromptCacheOptionsMode string
+
+const (
+	PromptCacheOptionsModeExplicit PromptCacheOptionsMode = "explicit"
+)
+
+func (e PromptCacheOptionsMode) ToPointer() *PromptCacheOptionsMode {
+	return &e
+}
+func (e *PromptCacheOptionsMode) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "explicit":
+		*e = PromptCacheOptionsMode(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "PromptCacheOptionsMode", v)
+	}
+}
+
+// PromptCacheOptions - Request-level prompt-cache controls. `mode: "explicit"` disables OpenAI-managed breakpoints so only blocks marked with `prompt_cache_breakpoint` are cached. `ttl` sets the minimum cache lifetime for every breakpoint the request writes: "30m" (default) or "12h" (billed at the higher 12h cache-write rate). Only supported by OpenAI GPT-5.6 and newer.
+type PromptCacheOptions struct {
+	Mode PromptCacheOptionsMode                    `json:"mode"`
+	TTL  optionalnullable.OptionalNullable[string] `json:"ttl,omitzero"`
+}
+
+func (p PromptCacheOptions) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(p, "", false)
+}
+
+func (p *PromptCacheOptions) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &p, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (p *PromptCacheOptions) GetMode() PromptCacheOptionsMode {
+	if p == nil {
+		return PromptCacheOptionsMode("")
+	}
+	return p.Mode
+}
+
+func (p *PromptCacheOptions) GetTTL() optionalnullable.OptionalNullable[string] {
+	if p == nil {
+		return nil
+	}
+	return p.TTL
+}

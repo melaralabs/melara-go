@@ -1,0 +1,162 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type AlignmentCallRecordType string
+
+const (
+	AlignmentCallRecordTypeAllowed     AlignmentCallRecordType = "allowed"
+	AlignmentCallRecordTypeBlocked     AlignmentCallRecordType = "blocked"
+	AlignmentCallRecordTypeUnavailable AlignmentCallRecordType = "unavailable"
+	AlignmentCallRecordTypeUnknown     AlignmentCallRecordType = "UNKNOWN"
+)
+
+type AlignmentCallRecord struct {
+	AlignmentAllowedCallRecord     *AlignmentAllowedCallRecord     `queryParam:"inline" union:"member"`
+	AlignmentBlockedCallRecord     *AlignmentBlockedCallRecord     `queryParam:"inline" union:"member"`
+	AlignmentUnavailableCallRecord *AlignmentUnavailableCallRecord `queryParam:"inline" union:"member"`
+	UnknownRaw                     json.RawMessage                 `json:"-" union:"unknown"`
+
+	Type AlignmentCallRecordType
+}
+
+func CreateAlignmentCallRecordAllowed(allowed AlignmentAllowedCallRecord) AlignmentCallRecord {
+	typ := AlignmentCallRecordTypeAllowed
+
+	typStr := AlignmentAllowedCallRecordOutcome(typ)
+	allowed.Outcome = typStr
+
+	return AlignmentCallRecord{
+		AlignmentAllowedCallRecord: &allowed,
+		Type:                       typ,
+	}
+}
+
+func CreateAlignmentCallRecordBlocked(blocked AlignmentBlockedCallRecord) AlignmentCallRecord {
+	typ := AlignmentCallRecordTypeBlocked
+
+	typStr := AlignmentBlockedCallRecordOutcome(typ)
+	blocked.Outcome = typStr
+
+	return AlignmentCallRecord{
+		AlignmentBlockedCallRecord: &blocked,
+		Type:                       typ,
+	}
+}
+
+func CreateAlignmentCallRecordUnavailable(unavailable AlignmentUnavailableCallRecord) AlignmentCallRecord {
+	typ := AlignmentCallRecordTypeUnavailable
+
+	typStr := AlignmentUnavailableCallRecordOutcome(typ)
+	unavailable.Outcome = typStr
+
+	return AlignmentCallRecord{
+		AlignmentUnavailableCallRecord: &unavailable,
+		Type:                           typ,
+	}
+}
+
+func CreateAlignmentCallRecordUnknown(raw json.RawMessage) AlignmentCallRecord {
+	return AlignmentCallRecord{
+		UnknownRaw: raw,
+		Type:       AlignmentCallRecordTypeUnknown,
+	}
+}
+
+func (u AlignmentCallRecord) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u AlignmentCallRecord) IsUnknown() bool {
+	return u.Type == AlignmentCallRecordTypeUnknown
+}
+
+func (u *AlignmentCallRecord) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = AlignmentCallRecord{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Outcome string `json:"outcome"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = AlignmentCallRecordTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = AlignmentCallRecordTypeUnknown
+		return nil
+	}
+
+	switch dis.Outcome {
+	case "allowed":
+		alignmentAllowedCallRecord := new(AlignmentAllowedCallRecord)
+		if err := utils.UnmarshalJSON(data, &alignmentAllowedCallRecord, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Outcome == allowed", "AlignmentAllowedCallRecord", "AlignmentCallRecord", err)
+		}
+
+		u.AlignmentAllowedCallRecord = alignmentAllowedCallRecord
+		u.Type = AlignmentCallRecordTypeAllowed
+		return nil
+	case "blocked":
+		alignmentBlockedCallRecord := new(AlignmentBlockedCallRecord)
+		if err := utils.UnmarshalJSON(data, &alignmentBlockedCallRecord, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Outcome == blocked", "AlignmentBlockedCallRecord", "AlignmentCallRecord", err)
+		}
+
+		u.AlignmentBlockedCallRecord = alignmentBlockedCallRecord
+		u.Type = AlignmentCallRecordTypeBlocked
+		return nil
+	case "unavailable":
+		alignmentUnavailableCallRecord := new(AlignmentUnavailableCallRecord)
+		if err := utils.UnmarshalJSON(data, &alignmentUnavailableCallRecord, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Outcome == unavailable", "AlignmentUnavailableCallRecord", "AlignmentCallRecord", err)
+		}
+
+		u.AlignmentUnavailableCallRecord = alignmentUnavailableCallRecord
+		u.Type = AlignmentCallRecordTypeUnavailable
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = AlignmentCallRecordTypeUnknown
+		return nil
+	}
+
+}
+
+func (u AlignmentCallRecord) MarshalJSON() ([]byte, error) {
+	if u.AlignmentAllowedCallRecord != nil {
+		return utils.MarshalJSON(u.AlignmentAllowedCallRecord, "", true)
+	}
+
+	if u.AlignmentBlockedCallRecord != nil {
+		return utils.MarshalJSON(u.AlignmentBlockedCallRecord, "", true)
+	}
+
+	if u.AlignmentUnavailableCallRecord != nil {
+		return utils.MarshalJSON(u.AlignmentUnavailableCallRecord, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "AlignmentCallRecord")
+}

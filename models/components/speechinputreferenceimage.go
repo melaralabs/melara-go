@@ -1,0 +1,63 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type SpeechInputReferenceImageType string
+
+const (
+	SpeechInputReferenceImageTypeImageURL SpeechInputReferenceImageType = "image_url"
+)
+
+func (e SpeechInputReferenceImageType) ToPointer() *SpeechInputReferenceImageType {
+	return &e
+}
+func (e *SpeechInputReferenceImageType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "image_url":
+		*e = SpeechInputReferenceImageType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "SpeechInputReferenceImageType", v)
+	}
+}
+
+// SpeechInputReferenceImage - Reference image. On its own it describes the desired voice (voice design); alongside an `input_audio` part it is a scene image describing the setting the cloned voice speaks in. At most one per request. Only routed to endpoints that support image references.
+type SpeechInputReferenceImage struct {
+	// Reference image input object
+	ImageURL SpeechInputReferenceImageInput `json:"image_url"`
+	Type     SpeechInputReferenceImageType  `json:"type"`
+}
+
+func (s SpeechInputReferenceImage) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(s, "", false)
+}
+
+func (s *SpeechInputReferenceImage) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &s, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *SpeechInputReferenceImage) GetImageURL() SpeechInputReferenceImageInput {
+	if s == nil {
+		return SpeechInputReferenceImageInput{}
+	}
+	return s.ImageURL
+}
+
+func (s *SpeechInputReferenceImage) GetType() SpeechInputReferenceImageType {
+	if s == nil {
+		return SpeechInputReferenceImageType("")
+	}
+	return s.Type
+}

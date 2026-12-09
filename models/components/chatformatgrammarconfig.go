@@ -1,0 +1,63 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type ChatFormatGrammarConfigType string
+
+const (
+	ChatFormatGrammarConfigTypeGrammar ChatFormatGrammarConfigType = "grammar"
+)
+
+func (e ChatFormatGrammarConfigType) ToPointer() *ChatFormatGrammarConfigType {
+	return &e
+}
+func (e *ChatFormatGrammarConfigType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "grammar":
+		*e = ChatFormatGrammarConfigType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "ChatFormatGrammarConfigType", v)
+	}
+}
+
+// ChatFormatGrammarConfig - Custom grammar response format
+type ChatFormatGrammarConfig struct {
+	// Custom grammar for text generation
+	Grammar string                      `json:"grammar"`
+	Type    ChatFormatGrammarConfigType `json:"type"`
+}
+
+func (c ChatFormatGrammarConfig) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ChatFormatGrammarConfig) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ChatFormatGrammarConfig) GetGrammar() string {
+	if c == nil {
+		return ""
+	}
+	return c.Grammar
+}
+
+func (c *ChatFormatGrammarConfig) GetType() ChatFormatGrammarConfigType {
+	if c == nil {
+		return ChatFormatGrammarConfigType("")
+	}
+	return c.Type
+}

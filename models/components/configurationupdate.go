@@ -1,0 +1,29 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+// ConfigurationUpdate - Mid-conversation configuration update. Changes reasoning effort from this point onward without invalidating the prompt cache for the preceding turns.
+type ConfigurationUpdate struct {
+	// Reasoning settings applied from this point in the conversation onward
+	Reasoning ConfigurationUpdateReasoning `json:"reasoning"`
+}
+
+func (c ConfigurationUpdate) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ConfigurationUpdate) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ConfigurationUpdate) GetReasoning() ConfigurationUpdateReasoning {
+	if c == nil {
+		return ConfigurationUpdateReasoning{}
+	}
+	return c.Reasoning
+}

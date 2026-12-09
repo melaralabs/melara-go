@@ -1,0 +1,142 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type NamespaceFunctionToolAllowedCaller string
+
+const (
+	NamespaceFunctionToolAllowedCallerDirect       NamespaceFunctionToolAllowedCaller = "direct"
+	NamespaceFunctionToolAllowedCallerProgrammatic NamespaceFunctionToolAllowedCaller = "programmatic"
+)
+
+func (e NamespaceFunctionToolAllowedCaller) ToPointer() *NamespaceFunctionToolAllowedCaller {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *NamespaceFunctionToolAllowedCaller) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "direct", "programmatic":
+			return true
+		}
+	}
+	return false
+}
+
+type NamespaceFunctionToolType string
+
+const (
+	NamespaceFunctionToolTypeFunction NamespaceFunctionToolType = "function"
+)
+
+func (e NamespaceFunctionToolType) ToPointer() *NamespaceFunctionToolType {
+	return &e
+}
+func (e *NamespaceFunctionToolType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "function":
+		*e = NamespaceFunctionToolType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "NamespaceFunctionToolType", v)
+	}
+}
+
+// NamespaceFunctionTool - A function tool grouped inside a namespace tool
+type NamespaceFunctionTool struct {
+	AllowedCallers optionalnullable.OptionalNullable[[]NamespaceFunctionToolAllowedCaller] `json:"allowed_callers,omitzero"`
+	// Lets the model keep working after calling this tool instead of waiting for its output. The tool is still executed by the client; return the result in a later request as a `function_call_output` with the original `call_id`. Only honored by providers whose Responses API supports async tools; ignored elsewhere.
+	Async        *bool                                             `json:"async,omitzero"`
+	DeferLoading *bool                                             `json:"defer_loading,omitzero"`
+	Description  optionalnullable.OptionalNullable[string]         `json:"description,omitzero"`
+	Name         string                                            `json:"name"`
+	OutputSchema optionalnullable.OptionalNullable[map[string]any] `json:"output_schema,omitzero"`
+	Parameters   optionalnullable.OptionalNullable[map[string]any] `json:"parameters,omitzero"`
+	Strict       optionalnullable.OptionalNullable[bool]           `json:"strict,omitzero"`
+	Type         NamespaceFunctionToolType                         `json:"type"`
+}
+
+func (n NamespaceFunctionTool) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(n, "", false)
+}
+
+func (n *NamespaceFunctionTool) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &n, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *NamespaceFunctionTool) GetAllowedCallers() optionalnullable.OptionalNullable[[]NamespaceFunctionToolAllowedCaller] {
+	if n == nil {
+		return nil
+	}
+	return n.AllowedCallers
+}
+
+func (n *NamespaceFunctionTool) GetAsync() *bool {
+	if n == nil {
+		return nil
+	}
+	return n.Async
+}
+
+func (n *NamespaceFunctionTool) GetDeferLoading() *bool {
+	if n == nil {
+		return nil
+	}
+	return n.DeferLoading
+}
+
+func (n *NamespaceFunctionTool) GetDescription() optionalnullable.OptionalNullable[string] {
+	if n == nil {
+		return nil
+	}
+	return n.Description
+}
+
+func (n *NamespaceFunctionTool) GetName() string {
+	if n == nil {
+		return ""
+	}
+	return n.Name
+}
+
+func (n *NamespaceFunctionTool) GetOutputSchema() optionalnullable.OptionalNullable[map[string]any] {
+	if n == nil {
+		return nil
+	}
+	return n.OutputSchema
+}
+
+func (n *NamespaceFunctionTool) GetParameters() optionalnullable.OptionalNullable[map[string]any] {
+	if n == nil {
+		return nil
+	}
+	return n.Parameters
+}
+
+func (n *NamespaceFunctionTool) GetStrict() optionalnullable.OptionalNullable[bool] {
+	if n == nil {
+		return nil
+	}
+	return n.Strict
+}
+
+func (n *NamespaceFunctionTool) GetType() NamespaceFunctionToolType {
+	if n == nil {
+		return NamespaceFunctionToolType("")
+	}
+	return n.Type
+}

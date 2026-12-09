@@ -1,0 +1,303 @@
+package components
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+type OutputReasoningItemStatusInProgress string
+
+const (
+	OutputReasoningItemStatusInProgressInProgress OutputReasoningItemStatusInProgress = "in_progress"
+)
+
+func (e OutputReasoningItemStatusInProgress) ToPointer() *OutputReasoningItemStatusInProgress {
+	return &e
+}
+func (e *OutputReasoningItemStatusInProgress) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "in_progress":
+		*e = OutputReasoningItemStatusInProgress(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputReasoningItemStatusInProgress", v)
+	}
+}
+
+type OutputReasoningItemStatusIncomplete string
+
+const (
+	OutputReasoningItemStatusIncompleteIncomplete OutputReasoningItemStatusIncomplete = "incomplete"
+)
+
+func (e OutputReasoningItemStatusIncomplete) ToPointer() *OutputReasoningItemStatusIncomplete {
+	return &e
+}
+func (e *OutputReasoningItemStatusIncomplete) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "incomplete":
+		*e = OutputReasoningItemStatusIncomplete(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputReasoningItemStatusIncomplete", v)
+	}
+}
+
+type OutputReasoningItemStatusCompleted string
+
+const (
+	OutputReasoningItemStatusCompletedCompleted OutputReasoningItemStatusCompleted = "completed"
+)
+
+func (e OutputReasoningItemStatusCompleted) ToPointer() *OutputReasoningItemStatusCompleted {
+	return &e
+}
+func (e *OutputReasoningItemStatusCompleted) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "completed":
+		*e = OutputReasoningItemStatusCompleted(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputReasoningItemStatusCompleted", v)
+	}
+}
+
+type OutputReasoningItemStatusUnionType string
+
+const (
+	OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusCompleted  OutputReasoningItemStatusUnionType = "OutputReasoningItem_status_Completed"
+	OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusIncomplete OutputReasoningItemStatusUnionType = "OutputReasoningItem_status_Incomplete"
+	OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusInProgress OutputReasoningItemStatusUnionType = "OutputReasoningItem_status_InProgress"
+)
+
+type OutputReasoningItemStatusUnion struct {
+	OutputReasoningItemStatusCompleted  *OutputReasoningItemStatusCompleted  `queryParam:"inline" union:"member"`
+	OutputReasoningItemStatusIncomplete *OutputReasoningItemStatusIncomplete `queryParam:"inline" union:"member"`
+	OutputReasoningItemStatusInProgress *OutputReasoningItemStatusInProgress `queryParam:"inline" union:"member"`
+
+	Type OutputReasoningItemStatusUnionType
+}
+
+func CreateOutputReasoningItemStatusUnionOutputReasoningItemStatusCompleted(outputReasoningItemStatusCompleted OutputReasoningItemStatusCompleted) OutputReasoningItemStatusUnion {
+	typ := OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusCompleted
+
+	return OutputReasoningItemStatusUnion{
+		OutputReasoningItemStatusCompleted: &outputReasoningItemStatusCompleted,
+		Type:                               typ,
+	}
+}
+
+func CreateOutputReasoningItemStatusUnionOutputReasoningItemStatusIncomplete(outputReasoningItemStatusIncomplete OutputReasoningItemStatusIncomplete) OutputReasoningItemStatusUnion {
+	typ := OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusIncomplete
+
+	return OutputReasoningItemStatusUnion{
+		OutputReasoningItemStatusIncomplete: &outputReasoningItemStatusIncomplete,
+		Type:                                typ,
+	}
+}
+
+func CreateOutputReasoningItemStatusUnionOutputReasoningItemStatusInProgress(outputReasoningItemStatusInProgress OutputReasoningItemStatusInProgress) OutputReasoningItemStatusUnion {
+	typ := OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusInProgress
+
+	return OutputReasoningItemStatusUnion{
+		OutputReasoningItemStatusInProgress: &outputReasoningItemStatusInProgress,
+		Type:                                typ,
+	}
+}
+
+func (u *OutputReasoningItemStatusUnion) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = OutputReasoningItemStatusUnion{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	var candidates []utils.UnionCandidate
+
+	// Collect all valid candidates
+	var outputReasoningItemStatusCompleted OutputReasoningItemStatusCompleted = OutputReasoningItemStatusCompleted("")
+	if err := utils.UnmarshalJSON(data, &outputReasoningItemStatusCompleted, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusCompleted,
+			Value: &outputReasoningItemStatusCompleted,
+		})
+	}
+
+	var outputReasoningItemStatusIncomplete OutputReasoningItemStatusIncomplete = OutputReasoningItemStatusIncomplete("")
+	if err := utils.UnmarshalJSON(data, &outputReasoningItemStatusIncomplete, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusIncomplete,
+			Value: &outputReasoningItemStatusIncomplete,
+		})
+	}
+
+	var outputReasoningItemStatusInProgress OutputReasoningItemStatusInProgress = OutputReasoningItemStatusInProgress("")
+	if err := utils.UnmarshalJSON(data, &outputReasoningItemStatusInProgress, "", true, nil); err == nil {
+		candidates = append(candidates, utils.UnionCandidate{
+			Type:  OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusInProgress,
+			Value: &outputReasoningItemStatusInProgress,
+		})
+	}
+
+	if len(candidates) == 0 {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputReasoningItemStatusUnion")
+	}
+
+	// Pick the best candidate using multi-stage filtering
+	best := utils.PickBestUnionCandidate(candidates, data)
+	if best == nil {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputReasoningItemStatusUnion")
+	}
+
+	// Set the union type and value based on the best candidate
+	u.Type = best.Type.(OutputReasoningItemStatusUnionType)
+	switch best.Type {
+	case OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusCompleted:
+		u.OutputReasoningItemStatusCompleted = best.Value.(*OutputReasoningItemStatusCompleted)
+		return nil
+	case OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusIncomplete:
+		u.OutputReasoningItemStatusIncomplete = best.Value.(*OutputReasoningItemStatusIncomplete)
+		return nil
+	case OutputReasoningItemStatusUnionTypeOutputReasoningItemStatusInProgress:
+		u.OutputReasoningItemStatusInProgress = best.Value.(*OutputReasoningItemStatusInProgress)
+		return nil
+	}
+
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "OutputReasoningItemStatusUnion")
+}
+
+func (u OutputReasoningItemStatusUnion) MarshalJSON() ([]byte, error) {
+	if u.OutputReasoningItemStatusCompleted != nil {
+		return utils.MarshalJSON(u.OutputReasoningItemStatusCompleted, "", true)
+	}
+
+	if u.OutputReasoningItemStatusIncomplete != nil {
+		return utils.MarshalJSON(u.OutputReasoningItemStatusIncomplete, "", true)
+	}
+
+	if u.OutputReasoningItemStatusInProgress != nil {
+		return utils.MarshalJSON(u.OutputReasoningItemStatusInProgress, "", true)
+	}
+
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "OutputReasoningItemStatusUnion")
+}
+
+type OutputReasoningItemType string
+
+const (
+	OutputReasoningItemTypeReasoning OutputReasoningItemType = "reasoning"
+)
+
+func (e OutputReasoningItemType) ToPointer() *OutputReasoningItemType {
+	return &e
+}
+func (e *OutputReasoningItemType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "reasoning":
+		*e = OutputReasoningItemType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "OutputReasoningItemType", v)
+	}
+}
+
+// OutputReasoningItem - An output item containing reasoning
+type OutputReasoningItem struct {
+	Content          optionalnullable.OptionalNullable[[]ReasoningTextContent] `json:"content,omitzero"`
+	EncryptedContent optionalnullable.OptionalNullable[string]                 `json:"encrypted_content,omitzero"`
+	ID               string                                                    `json:"id"`
+	Status           *OutputReasoningItemStatusUnion                           `json:"status,omitzero"`
+	Summary          []ReasoningSummaryText                                    `json:"summary"`
+	Type             OutputReasoningItemType                                   `json:"type"`
+	Format           optionalnullable.OptionalNullable[ReasoningFormat]        `json:"format,omitzero"`
+	// A signature for the reasoning content, used for verification
+	Signature optionalnullable.OptionalNullable[string] `json:"signature,omitzero"`
+}
+
+func (o OutputReasoningItem) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(o, "", false)
+}
+
+func (o *OutputReasoningItem) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &o, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (o *OutputReasoningItem) GetContent() optionalnullable.OptionalNullable[[]ReasoningTextContent] {
+	if o == nil {
+		return nil
+	}
+	return o.Content
+}
+
+func (o *OutputReasoningItem) GetEncryptedContent() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.EncryptedContent
+}
+
+func (o *OutputReasoningItem) GetID() string {
+	if o == nil {
+		return ""
+	}
+	return o.ID
+}
+
+func (o *OutputReasoningItem) GetStatus() *OutputReasoningItemStatusUnion {
+	if o == nil {
+		return nil
+	}
+	return o.Status
+}
+
+func (o *OutputReasoningItem) GetSummary() []ReasoningSummaryText {
+	if o == nil {
+		return []ReasoningSummaryText{}
+	}
+	return o.Summary
+}
+
+func (o *OutputReasoningItem) GetType() OutputReasoningItemType {
+	if o == nil {
+		return OutputReasoningItemType("")
+	}
+	return o.Type
+}
+
+func (o *OutputReasoningItem) GetFormat() optionalnullable.OptionalNullable[ReasoningFormat] {
+	if o == nil {
+		return nil
+	}
+	return o.Format
+}
+
+func (o *OutputReasoningItem) GetSignature() optionalnullable.OptionalNullable[string] {
+	if o == nil {
+		return nil
+	}
+	return o.Signature
+}

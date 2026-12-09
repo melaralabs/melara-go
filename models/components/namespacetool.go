@@ -1,0 +1,205 @@
+package components
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/melaralabs/melara-go/internal/locales"
+	"github.com/melaralabs/melara-go/internal/utils"
+)
+
+type NamespaceToolToolType string
+
+const (
+	NamespaceToolToolTypeFunction NamespaceToolToolType = "function"
+	NamespaceToolToolTypeCustom   NamespaceToolToolType = "custom"
+	NamespaceToolToolTypeUnknown  NamespaceToolToolType = "UNKNOWN"
+)
+
+type NamespaceToolTool struct {
+	NamespaceFunctionTool *NamespaceFunctionTool `queryParam:"inline" union:"member"`
+	CustomTool            *CustomTool            `queryParam:"inline" union:"member"`
+	UnknownRaw            json.RawMessage        `json:"-" union:"unknown"`
+
+	Type NamespaceToolToolType
+}
+
+func CreateNamespaceToolToolFunction(function NamespaceFunctionTool) NamespaceToolTool {
+	typ := NamespaceToolToolTypeFunction
+
+	typStr := NamespaceFunctionToolType(typ)
+	function.Type = typStr
+
+	return NamespaceToolTool{
+		NamespaceFunctionTool: &function,
+		Type:                  typ,
+	}
+}
+
+func CreateNamespaceToolToolCustom(custom CustomTool) NamespaceToolTool {
+	typ := NamespaceToolToolTypeCustom
+
+	typStr := CustomToolTypeCustom(typ)
+	custom.Type = typStr
+
+	return NamespaceToolTool{
+		CustomTool: &custom,
+		Type:       typ,
+	}
+}
+
+func CreateNamespaceToolToolUnknown(raw json.RawMessage) NamespaceToolTool {
+	return NamespaceToolTool{
+		UnknownRaw: raw,
+		Type:       NamespaceToolToolTypeUnknown,
+	}
+}
+
+func (u NamespaceToolTool) GetUnknownRaw() json.RawMessage {
+	return u.UnknownRaw
+}
+
+func (u NamespaceToolTool) IsUnknown() bool {
+	return u.Type == NamespaceToolToolTypeUnknown
+}
+
+func (u *NamespaceToolTool) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = NamespaceToolTool{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+
+	dis := new(discriminator)
+	if err := json.Unmarshal(data, &dis); err != nil {
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return fmt.Errorf(locales.CouldNotUnmarshalDiscriminator, err)
+		}
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = NamespaceToolToolTypeUnknown
+		return nil
+	}
+	if dis == nil {
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = NamespaceToolToolTypeUnknown
+		return nil
+	}
+
+	switch dis.Type {
+	case "function":
+		namespaceFunctionTool := new(NamespaceFunctionTool)
+		if err := utils.UnmarshalJSON(data, &namespaceFunctionTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == function", "NamespaceFunctionTool", "NamespaceToolTool", err)
+		}
+
+		u.NamespaceFunctionTool = namespaceFunctionTool
+		u.Type = NamespaceToolToolTypeFunction
+		return nil
+	case "custom":
+		customTool := new(CustomTool)
+		if err := utils.UnmarshalJSON(data, &customTool, "", true, nil); err != nil {
+			return fmt.Errorf(locales.CouldNotUnmarshalIntoExpectedTypeWithin, string(data), "Type == custom", "CustomTool", "NamespaceToolTool", err)
+		}
+
+		u.CustomTool = customTool
+		u.Type = NamespaceToolToolTypeCustom
+		return nil
+	default:
+		u.UnknownRaw = json.RawMessage(data)
+		u.Type = NamespaceToolToolTypeUnknown
+		return nil
+	}
+
+}
+
+func (u NamespaceToolTool) MarshalJSON() ([]byte, error) {
+	if u.NamespaceFunctionTool != nil {
+		return utils.MarshalJSON(u.NamespaceFunctionTool, "", true)
+	}
+
+	if u.CustomTool != nil {
+		return utils.MarshalJSON(u.CustomTool, "", true)
+	}
+
+	if u.UnknownRaw != nil {
+		return json.RawMessage(u.UnknownRaw), nil
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "NamespaceToolTool")
+}
+
+type NamespaceToolType string
+
+const (
+	NamespaceToolTypeNamespace NamespaceToolType = "namespace"
+)
+
+func (e NamespaceToolType) ToPointer() *NamespaceToolType {
+	return &e
+}
+func (e *NamespaceToolType) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	switch v {
+	case "namespace":
+		*e = NamespaceToolType(v)
+		return nil
+	default:
+		return fmt.Errorf(locales.InvalidValueFor, "NamespaceToolType", v)
+	}
+}
+
+// NamespaceTool - Groups function/custom tools under a shared namespace
+type NamespaceTool struct {
+	Description string              `json:"description"`
+	Name        string              `json:"name"`
+	Tools       []NamespaceToolTool `json:"tools"`
+	Type        NamespaceToolType   `json:"type"`
+}
+
+func (n NamespaceTool) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(n, "", false)
+}
+
+func (n *NamespaceTool) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &n, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (n *NamespaceTool) GetDescription() string {
+	if n == nil {
+		return ""
+	}
+	return n.Description
+}
+
+func (n *NamespaceTool) GetName() string {
+	if n == nil {
+		return ""
+	}
+	return n.Name
+}
+
+func (n *NamespaceTool) GetTools() []NamespaceToolTool {
+	if n == nil {
+		return []NamespaceToolTool{}
+	}
+	return n.Tools
+}
+
+func (n *NamespaceTool) GetType() NamespaceToolType {
+	if n == nil {
+		return NamespaceToolType("")
+	}
+	return n.Type
+}

@@ -1,0 +1,45 @@
+package components
+
+import (
+	"github.com/melaralabs/melara-go/internal/utils"
+	"github.com/melaralabs/melara-go/optionalnullable"
+)
+
+// ConflictResponseErrorData - Error data for ConflictResponse
+type ConflictResponseErrorData struct {
+	Code     ErrorCode                                         `json:"code"`
+	Message  string                                            `json:"message"`
+	Metadata optionalnullable.OptionalNullable[map[string]any] `json:"metadata,omitzero"`
+}
+
+func (c ConflictResponseErrorData) MarshalJSON() ([]byte, error) {
+	return utils.MarshalJSON(c, "", false)
+}
+
+func (c *ConflictResponseErrorData) UnmarshalJSON(data []byte) error {
+	if err := utils.UnmarshalJSON(data, &c, "", false, nil); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *ConflictResponseErrorData) GetCode() ErrorCode {
+	if c == nil {
+		return ""
+	}
+	return c.Code
+}
+
+func (c *ConflictResponseErrorData) GetMessage() string {
+	if c == nil {
+		return ""
+	}
+	return c.Message
+}
+
+func (c *ConflictResponseErrorData) GetMetadata() optionalnullable.OptionalNullable[map[string]any] {
+	if c == nil {
+		return nil
+	}
+	return c.Metadata
+}

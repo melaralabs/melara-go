@@ -1,0 +1,29 @@
+package components
+
+type ResponseIncludesEnum string
+
+const (
+	ResponseIncludesEnumFileSearchCallResults            ResponseIncludesEnum = "file_search_call.results"
+	ResponseIncludesEnumMessageInputImageImageURL        ResponseIncludesEnum = "message.input_image.image_url"
+	ResponseIncludesEnumComputerCallOutputOutputImageURL ResponseIncludesEnum = "computer_call_output.output.image_url"
+	ResponseIncludesEnumReasoningEncryptedContent        ResponseIncludesEnum = "reasoning.encrypted_content"
+	ResponseIncludesEnumOutputEncryptedContent           ResponseIncludesEnum = "output.encrypted_content"
+	ResponseIncludesEnumCodeInterpreterCallOutputs       ResponseIncludesEnum = "code_interpreter_call.outputs"
+	ResponseIncludesEnumWebSearchCallResults             ResponseIncludesEnum = "web_search_call.results"
+	ResponseIncludesEnumWebSearchCallActionSources       ResponseIncludesEnum = "web_search_call.action.sources"
+)
+
+func (e ResponseIncludesEnum) ToPointer() *ResponseIncludesEnum {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ResponseIncludesEnum) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "file_search_call.results", "message.input_image.image_url", "computer_call_output.output.image_url", "reasoning.encrypted_content", "output.encrypted_content", "code_interpreter_call.outputs", "web_search_call.results", "web_search_call.action.sources":
+			return true
+		}
+	}
+	return false
+}
