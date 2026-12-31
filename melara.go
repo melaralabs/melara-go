@@ -23,9 +23,10 @@ import (
 )
 
 // Version is the version of this module.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 const connectTimeout = 10 * time.Second
+const defaultStreamIdleTimeout = 5 * time.Minute
 
 //go:embed endpoints.json
 var endpoints []byte
@@ -70,20 +71,29 @@ func Pointer[T any](v T) *T { return &v }
 
 // Melara is a client for the Melara API.
 type Melara struct {
-	SDKVersion string
-	Chat       *Chat
-	Responses  *Responses
-	Embeddings *Embeddings
-	Models     *Models
-	Images     *Images
-	TTS        *TTS
-	STT        *STT
-	Realtime   *Realtime
-	Guardrails *Guardrails
-	Search     *Search
+	SDKVersion  string
+	Chat        *Chat
+	Responses   *Responses
+	Embeddings  *Embeddings
+	Models      *Models
+	Images      *Images
+	TTS         *TTS
+	STT         *STT
+	Realtime    *Realtime
+	Guardrails  *Guardrails
+	Search      *Search
+	Videos      *Videos
+	Batches     *Batches
+	Rerank      *Rerank
+	Decisions   *Decisions
+	Extractions *Extractions
+	Generations *Generations
+	Tools       *Tools
+	Messages    *Messages
 
-	sdkConfiguration config.SDKConfiguration
-	hooks            *hooks.Hooks
+	sdkConfiguration  config.SDKConfiguration
+	hooks             *hooks.Hooks
+	streamIdleTimeout *time.Duration
 }
 
 // SDKOption configures the client.
@@ -145,6 +155,13 @@ func WithRetryConfig(retryConfig retry.Config) SDKOption {
 func WithTimeout(timeout time.Duration) SDKOption {
 	return func(sdk *Melara) {
 		sdk.sdkConfiguration.Timeout = &timeout
+	}
+}
+
+// WithDefaultStreamIdleTimeout sets the default idle timeout between stream reads; <= 0 disables it.
+func WithDefaultStreamIdleTimeout(timeout time.Duration) SDKOption {
+	return func(sdk *Melara) {
+		sdk.streamIdleTimeout = &timeout
 	}
 }
 
@@ -287,6 +304,14 @@ func New(opts ...SDKOption) *Melara {
 	sdk.Realtime = &Realtime{sdk: sdk, ClientSecrets: &RealtimeClientSecrets{sdk}}
 	sdk.Guardrails = &Guardrails{sdk}
 	sdk.Search = &Search{sdk}
+	sdk.Videos = &Videos{sdk}
+	sdk.Batches = &Batches{sdk}
+	sdk.Rerank = &Rerank{sdk}
+	sdk.Decisions = &Decisions{sdk}
+	sdk.Extractions = &Extractions{sdk}
+	sdk.Generations = &Generations{sdk}
+	sdk.Tools = &Tools{sdk}
+	sdk.Messages = &Messages{sdk}
 
 	return sdk
 }

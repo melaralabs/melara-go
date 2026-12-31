@@ -51,7 +51,8 @@ type ImageGenerationResponse struct {
 	// Unix timestamp (seconds) when the image was generated
 	Created int64 `json:"created"`
 	// Generated images
-	Data []ImageGenerationResponseData `json:"data"`
+	Data      []ImageGenerationResponseData `json:"data"`
+	ExpiresAt *int64                        `json:"expires_at,omitzero"`
 	// Token and cost usage for the image generation request, when available
 	Usage *ImageGenerationUsage `json:"usage,omitzero"`
 }
@@ -79,6 +80,13 @@ func (i *ImageGenerationResponse) GetData() []ImageGenerationResponseData {
 		return []ImageGenerationResponseData{}
 	}
 	return i.Data
+}
+
+func (i *ImageGenerationResponse) GetExpiresAt() *int64 {
+	if i == nil {
+		return nil
+	}
+	return i.ExpiresAt
 }
 
 func (i *ImageGenerationResponse) GetUsage() *ImageGenerationUsage {

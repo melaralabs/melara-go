@@ -227,10 +227,7 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 	case httpRes.StatusCode == 400:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.BadRequestResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -240,19 +237,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 401:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.UnauthorizedResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -262,19 +253,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 403:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ForbiddenResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -284,19 +269,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 404:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.NotFoundResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -306,19 +285,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 408:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.RequestTimeoutResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -328,19 +301,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 409:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ConflictResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -350,19 +317,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 429:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.TooManyRequestsResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -372,19 +333,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 500:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.InternalServerResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -394,19 +349,13 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 503:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ServiceUnavailableResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -416,23 +365,14 @@ func (s *Models) List(ctx context.Context, opts ...operations.Option) (*operatio
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode >= 400 && httpRes.StatusCode < 500:
-		rawBody, err := utils.ConsumeRawBody(httpRes)
-		if err != nil {
-			return nil, err
-		}
+		rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 		return nil, sdkerrors.NewAPIError(locales.APIErrorOccurred, httpRes.StatusCode, string(rawBody), httpRes)
 	case httpRes.StatusCode >= 500 && httpRes.StatusCode < 600:
-		rawBody, err := utils.ConsumeRawBody(httpRes)
-		if err != nil {
-			return nil, err
-		}
+		rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 		return nil, sdkerrors.NewAPIError(locales.APIErrorOccurred, httpRes.StatusCode, string(rawBody), httpRes)
 	default:
 		rawBody, err := utils.ConsumeRawBody(httpRes)

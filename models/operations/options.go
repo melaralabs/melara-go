@@ -13,6 +13,7 @@ var ErrUnsupportedOption = errors.New(locales.UnsupportedOption)
 const (
 	SupportedOptionRetries              = "retries"
 	SupportedOptionTimeout              = "timeout"
+	SupportedOptionStreamIdleTimeout    = "streamIdleTimeout"
 	SupportedOptionAcceptHeaderOverride = "acceptHeaderOverride"
 	SupportedOptionURLOverride          = "urlOverride"
 	SupportedOptionIncludeMetadata      = "includeMetadata"
@@ -36,6 +37,7 @@ type Options struct {
 	ServerURL            *string
 	Retries              *retry.Config
 	Timeout              *time.Duration
+	StreamIdleTimeout    *time.Duration
 	AcceptHeaderOverride *AcceptHeaderEnum
 	URLOverride          *string
 	SetHeaders           map[string]string
@@ -84,6 +86,18 @@ func WithOperationTimeout(timeout time.Duration) Option {
 		}
 
 		opts.Timeout = &timeout
+		return nil
+	}
+}
+
+// WithStreamIdleTimeout bounds inactivity between stream reads; <= 0 disables it.
+func WithStreamIdleTimeout(timeout time.Duration) Option {
+	return func(opts *Options, supportedOptions ...string) error {
+		if !utils.Contains(supportedOptions, SupportedOptionStreamIdleTimeout) {
+			return ErrUnsupportedOption
+		}
+
+		opts.StreamIdleTimeout = &timeout
 		return nil
 	}
 }

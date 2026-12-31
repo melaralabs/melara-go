@@ -3,6 +3,8 @@ package melara
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/melaralabs/melara-go/internal/config"
 	"github.com/melaralabs/melara-go/internal/hooks"
@@ -35,6 +37,10 @@ func newTTS(rootSDK *Melara, sdkConfig config.SDKConfiguration, hooks *hooks.Hoo
 // CreateSpeech - Create speech
 // Synthesizes audio from the input text. Returns a raw audio bytestream in the requested format (e.g. mp3, pcm) by default, or a JSON response with a 24-hour signed download URL when `output_delivery` is set to `"url"`.
 func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest, opts ...operations.Option) (io.ReadCloser, error) {
+	wantURL := request.OutputDelivery != nil && *request.OutputDelivery == components.SpeechRequestOutputDeliveryURL
+	if request.OutputDelivery != nil && *request.OutputDelivery != components.SpeechRequestOutputDeliveryStream && !wantURL {
+		return nil, errors.New(locales.OutputDeliveryInvalid)
+	}
 	o := operations.Options{}
 	supportedOptions := []string{
 		operations.SupportedOptionRetries,
@@ -94,7 +100,11 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 	if err != nil {
 		return nil, fmt.Errorf(locales.ErrorCreatingRequest, err)
 	}
-	req.Header.Set("Accept", "audio/*")
+	if wantURL {
+		req.Header.Set("Accept", "audio/*, application/json;q=0.9")
+	} else {
+		req.Header.Set("Accept", "audio/*")
+	}
 	req.Header.Set("User-Agent", s.sdkConfiguration.UserAgent)
 	if reqContentType != "" {
 		req.Header.Set("Content-Type", reqContentType)
@@ -205,7 +215,7 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 	switch {
 	case httpRes.StatusCode == 200:
 		switch {
-		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `audio/*`):
+		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `audio/*`) || (wantURL && utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`)):
 			httpRes.Body = utils.BodyWithCancel(httpRes.Body, streamCancel)
 			streamCancel = nil
 			return httpRes.Body, nil
@@ -219,10 +229,7 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 	case httpRes.StatusCode == 400:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.BadRequestResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -232,19 +239,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 401:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.UnauthorizedResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -254,19 +255,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 402:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.PaymentRequiredResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -276,19 +271,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 403:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ForbiddenResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -298,19 +287,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 404:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.NotFoundResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -320,19 +303,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 413:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.PayloadTooLargeResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -342,19 +319,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 429:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.TooManyRequestsResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -364,19 +335,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 500:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.InternalServerResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -386,19 +351,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 502:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.BadGatewayResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -408,19 +367,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 503:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ServiceUnavailableResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -430,19 +383,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 524:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.EdgeNetworkTimeoutResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -452,19 +399,13 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 529:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ProviderOverloadedResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -474,23 +415,14 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode >= 400 && httpRes.StatusCode < 500:
-		rawBody, err := utils.ConsumeRawBody(httpRes)
-		if err != nil {
-			return nil, err
-		}
+		rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 		return nil, sdkerrors.NewAPIError(locales.APIErrorOccurred, httpRes.StatusCode, string(rawBody), httpRes)
 	case httpRes.StatusCode >= 500 && httpRes.StatusCode < 600:
-		rawBody, err := utils.ConsumeRawBody(httpRes)
-		if err != nil {
-			return nil, err
-		}
+		rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 		return nil, sdkerrors.NewAPIError(locales.APIErrorOccurred, httpRes.StatusCode, string(rawBody), httpRes)
 	default:
 		rawBody, err := utils.ConsumeRawBody(httpRes)
@@ -500,4 +432,8 @@ func (s *TTS) CreateSpeech(ctx context.Context, request components.SpeechRequest
 		return nil, sdkerrors.NewAPIError(locales.UnknownStatusCodeReturned, httpRes.StatusCode, string(rawBody), httpRes)
 	}
 
+}
+
+func (s *TTS) ListModels(ctx context.Context, opts ...operations.Option) (json.RawMessage, error) {
+	return s.rootSDK.sendJSON(ctx, "GET", "/audio/speech/models", nil, "listSpeechModels", nil, opts)
 }

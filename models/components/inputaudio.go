@@ -30,8 +30,9 @@ func (e *InputAudioFormat) IsExact() bool {
 }
 
 type InputAudioInputAudio struct {
-	Data   string           `json:"data"`
-	Format InputAudioFormat `json:"format"`
+	AudioURL *string          `json:"audio_url,omitzero"`
+	Data     string           `json:"data,omitzero"`
+	Format   InputAudioFormat `json:"format,omitzero"`
 }
 
 func (i InputAudioInputAudio) MarshalJSON() ([]byte, error) {
@@ -43,6 +44,13 @@ func (i *InputAudioInputAudio) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	return nil
+}
+
+func (i *InputAudioInputAudio) GetAudioURL() *string {
+	if i == nil {
+		return nil
+	}
+	return i.AudioURL
 }
 
 func (i *InputAudioInputAudio) GetData() string {

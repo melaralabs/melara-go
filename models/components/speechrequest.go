@@ -4,6 +4,17 @@ import (
 	"github.com/melaralabs/melara-go/internal/utils"
 )
 
+type SpeechRequestOutputDelivery string
+
+const (
+	SpeechRequestOutputDeliveryStream SpeechRequestOutputDelivery = "stream"
+	SpeechRequestOutputDeliveryURL    SpeechRequestOutputDelivery = "url"
+)
+
+func (e SpeechRequestOutputDelivery) ToPointer() *SpeechRequestOutputDelivery {
+	return &e
+}
+
 // SpeechRequestResponseFormat - Audio output format
 type SpeechRequestResponseFormat string
 
@@ -38,7 +49,8 @@ type SpeechRequest struct {
 	// Delivery instructions for the whole request, such as tone, pacing, or emotion. Supported by OpenAI gpt-4o-mini-tts, Gemini TTS, and Fish Audio models. Ignored by other providers.
 	Instructions *string `json:"instructions,omitzero"`
 	// TTS model identifier
-	Model string `json:"model"`
+	Model          string                       `json:"model"`
+	OutputDelivery *SpeechRequestOutputDelivery `json:"output_delivery,omitzero"`
 	// Audio output format
 	ResponseFormat *SpeechRequestResponseFormat `default:"pcm" json:"response_format"`
 	// A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent to the provider. If provided in both the request body and the x-session-id header, the body value takes precedence. Maximum of 256 characters.
@@ -90,6 +102,13 @@ func (s *SpeechRequest) GetModel() string {
 		return ""
 	}
 	return s.Model
+}
+
+func (s *SpeechRequest) GetOutputDelivery() *SpeechRequestOutputDelivery {
+	if s == nil {
+		return nil
+	}
+	return s.OutputDelivery
 }
 
 func (s *SpeechRequest) GetResponseFormat() *SpeechRequestResponseFormat {

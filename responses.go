@@ -3,6 +3,7 @@ package melara
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/melaralabs/melara-go/internal/config"
 	"github.com/melaralabs/melara-go/internal/hooks"
@@ -43,6 +44,7 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 	supportedOptions := []string{
 		operations.SupportedOptionRetries,
 		operations.SupportedOptionTimeout,
+		operations.SupportedOptionStreamIdleTimeout,
 		operations.SupportedOptionAcceptHeaderOverride,
 	}
 
@@ -231,7 +233,8 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			result := operations.CreateCreateResponsesResponseOpenResponsesResult(out)
 			return &result, nil
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `text/event-stream`):
-			out := stream.NewEventStream(ctx, httpRes.Body, func(se []byte) (components.ResponsesStreamingResponse, error) {
+			bodyReader := s.rootSDK.wrapIdleTimeout(httpRes.Body, s.rootSDK.resolveStreamIdleTimeout(o))
+			out := stream.NewEventStream(ctx, bodyReader, func(se []byte) (components.ResponsesStreamingResponse, error) {
 				var e components.ResponsesStreamingResponse
 				if failure := streamError(se, httpRes); failure != nil {
 					return e, failure
@@ -254,10 +257,7 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 	case httpRes.StatusCode == 400:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ResponsesBadRequestResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -267,19 +267,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 401:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.UnauthorizedResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -289,19 +283,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 402:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.PaymentRequiredResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -311,19 +299,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 403:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ForbiddenResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -333,19 +315,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 404:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.NotFoundResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -355,19 +331,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 408:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.RequestTimeoutResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -377,19 +347,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 413:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.PayloadTooLargeResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -399,19 +363,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 422:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.UnprocessableEntityResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -421,19 +379,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 429:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.TooManyRequestsResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -443,19 +395,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 500:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.InternalServerResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -465,19 +411,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 502:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.BadGatewayResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -487,19 +427,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 503:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ServiceUnavailableResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -509,19 +443,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 524:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.EdgeNetworkTimeoutResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -531,19 +459,13 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode == 529:
 		switch {
 		case utils.MatchContentType(httpRes.Header.Get("Content-Type"), `application/json`):
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 
 			var out sdkerrors.ProviderOverloadedResponseError
 			if err := utils.UnmarshalJsonFromResponseBody(bytes.NewBuffer(rawBody), &out, ""); err != nil {
@@ -553,23 +475,14 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 			out.Body, out.RawResponse = string(rawBody), httpRes
 			return nil, &out
 		default:
-			rawBody, err := utils.ConsumeRawBody(httpRes)
-			if err != nil {
-				return nil, err
-			}
+			rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 			return nil, sdkerrors.NewAPIError(fmt.Sprintf(locales.UnknownContentTypeReceived, httpRes.Header.Get("Content-Type")), httpRes.StatusCode, string(rawBody), httpRes)
 		}
 	case httpRes.StatusCode >= 400 && httpRes.StatusCode < 500:
-		rawBody, err := utils.ConsumeRawBody(httpRes)
-		if err != nil {
-			return nil, err
-		}
+		rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 		return nil, sdkerrors.NewAPIError(locales.APIErrorOccurred, httpRes.StatusCode, string(rawBody), httpRes)
 	case httpRes.StatusCode >= 500 && httpRes.StatusCode < 600:
-		rawBody, err := utils.ConsumeRawBody(httpRes)
-		if err != nil {
-			return nil, err
-		}
+		rawBody, _ := utils.ConsumeRawBodyPartial(httpRes)
 		return nil, sdkerrors.NewAPIError(locales.APIErrorOccurred, httpRes.StatusCode, string(rawBody), httpRes)
 	default:
 		rawBody, err := utils.ConsumeRawBody(httpRes)
@@ -579,4 +492,8 @@ func (s *Responses) Send(ctx context.Context, responsesRequest components.Respon
 		return nil, sdkerrors.NewAPIError(locales.UnknownStatusCodeReturned, httpRes.StatusCode, string(rawBody), httpRes)
 	}
 
+}
+
+func (s *Responses) Compact(ctx context.Context, body map[string]any, opts ...operations.Option) (json.RawMessage, error) {
+	return s.rootSDK.sendJSON(ctx, "POST", "/responses/compact", nil, "compactResponses", body, opts)
 }

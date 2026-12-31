@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/melaralabs/melara-go/internal/hooks"
 	"github.com/melaralabs/melara-go/internal/locales"
@@ -29,6 +30,49 @@ const (
 	ConversationStatusIncomplete         ConversationStatus = "incomplete"
 	ConversationStatusFailed             ConversationStatus = "failed"
 )
+
+const (
+	ServerToolWebSearch       = "melara:web_search"
+	ServerToolWebFetch        = "melara:web_fetch"
+	ServerToolAdvisor         = "melara:advisor"
+	ServerToolSubagent        = "melara:subagent"
+	ServerToolFusion          = "melara:fusion"
+	ServerToolApplyPatch      = "melara:apply_patch"
+	ServerToolFiles           = "melara:files"
+	ServerToolImageGeneration = "melara:image_generation"
+	ServerToolDatetime        = "melara:datetime"
+	ServerToolDocsSearch      = "melara:docs_search"
+	ServerToolToolSearch      = "melara:tool_search"
+	ServerToolSearchModels    = "melara:search_models"
+)
+
+var MelaraServerToolNames = []string{
+	"web_search",
+	"web_fetch",
+	"advisor",
+	"subagent",
+	"fusion",
+	"apply_patch",
+	"files",
+	"image_generation",
+	"datetime",
+	"docs_search",
+	"tool_search",
+	"search_models",
+}
+
+type ServerTool struct {
+	Type       string         `json:"type"`
+	Parameters map[string]any `json:"parameters,omitempty"`
+}
+
+func NewServerTool(name string, params map[string]any) ServerTool {
+	toolType := name
+	if !strings.HasPrefix(toolType, "melara:") {
+		toolType = "melara:" + toolType
+	}
+	return ServerTool{Type: toolType, Parameters: params}
+}
 
 type PendingToolCall struct {
 	CallID    string          `json:"call_id"`
@@ -137,25 +181,30 @@ type ResumeDecision struct {
 }
 
 type CallModelRequest struct {
-	Model            string
-	Prompt           string
-	Input            []map[string]any
-	Instructions     string
-	MaxOutputTokens  *int64
-	Temperature      *float64
-	TopP             *float64
-	Reasoning        *components.ReasoningConfig
-	Guardrails       []string
-	Tools            []AgentTool
-	MaxTurns         int
-	StopWhen         []StopCondition
-	Stream           bool
-	OnEvent          func(CallModelEvent)
-	State            *ConversationState
-	ApproveToolCalls []string
-	RejectToolCalls  map[string]string
-	ToolOutputs      []ToolOutputInput
-	Options          []operations.Option
+	Model             string
+	Prompt            string
+	Input             []map[string]any
+	Instructions      string
+	MaxOutputTokens   *int64
+	Temperature       *float64
+	TopP              *float64
+	Reasoning         *components.ReasoningConfig
+	Guardrails        []string
+	Tools             []AgentTool
+	ServerTools       []ServerTool
+	ToolChoice        any
+	ParallelToolCalls *bool
+	MaxTurns          int
+	StopWhen          []StopCondition
+	Stream            bool
+	OnEvent           func(CallModelEvent)
+	State             *ConversationState
+	ApproveToolCalls  []string
+	RejectToolCalls   map[string]string
+	ToolOutputs       []ToolOutputInput
+	Hooks             *HooksManager
+	DoomLoop          *DoomLoopDetector
+	Options           []operations.Option
 }
 
 type CallModelResult struct {
@@ -227,6 +276,41 @@ func encodeToolValue(value any) string {
 	return string(b)
 }
 
+func isForcedToolChoice(choice any) bool {
+	if choice == nil {
+		return false
+	}
+	if s, ok := choice.(string); ok {
+		return s == "required"
+	}
+	if m, ok := choice.(map[string]any); ok {
+		t, _ := m["type"].(string)
+		if t == "allowed_tools" {
+			mode, _ := m["mode"].(string)
+			return mode == "required"
+		}
+		return t != "auto" && t != "none"
+	}
+	raw, err := json.Marshal(choice)
+	if err != nil || string(raw) == "null" {
+		return false
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return s == "required"
+	}
+	var obj map[string]any
+	if json.Unmarshal(raw, &obj) == nil {
+		t, _ := obj["type"].(string)
+		if t == "allowed_tools" {
+			mode, _ := obj["mode"].(string)
+			return mode == "required"
+		}
+		return t != "auto" && t != "none"
+	}
+	return false
+}
+
 func normalizeToolOutput(res ExecutedToolResult) map[string]any {
 	return map[string]any{
 		"type":    "function_call_output",
@@ -268,39 +352,41 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 		}
 		wireTools = append(wireTools, def)
 	}
+	for _, st := range req.ServerTools {
+		toolType := strings.TrimSpace(st.Type)
+		if toolType == "" {
+			continue
+		}
+		if !strings.HasPrefix(toolType, "melara:") {
+			toolType = "melara:" + toolType
+		}
+		def := map[string]any{"type": toolType}
+		if len(st.Parameters) > 0 {
+			def["parameters"] = st.Parameters
+		}
+		wireTools = append(wireTools, def)
+	}
+
+	newItems := make([]map[string]any, 0, len(req.Input)+1)
+	for _, item := range req.Input {
+		newItems = append(newItems, item)
+	}
+	if req.Prompt != "" {
+		newItems = append(newItems, map[string]any{
+			"role":    "user",
+			"content": req.Prompt,
+		})
+	}
 
 	state := cloneState(req.State)
 	if state == nil {
-		history := make([]map[string]any, 0, len(req.Input)+1)
-		for _, item := range req.Input {
-			history = append(history, item)
-		}
-		if req.Prompt != "" {
-			history = append(history, map[string]any{
-				"role":    "user",
-				"content": req.Prompt,
-			})
-		}
 		state = &ConversationState{
 			Model:  model,
-			Input:  history,
+			Input:  []map[string]any{},
 			Status: ConversationStatusCompleted,
 		}
-	} else {
-		if state.Model == "" {
-			state.Model = model
-		}
-		if len(state.PendingApprovals) == 0 && len(state.PendingToolOutputs) == 0 {
-			for _, item := range req.Input {
-				state.Input = append(state.Input, item)
-			}
-			if req.Prompt != "" {
-				state.Input = append(state.Input, map[string]any{
-					"role":    "user",
-					"content": req.Prompt,
-				})
-			}
-		}
+	} else if state.Model == "" {
+		state.Model = model
 	}
 
 	emit := func(ev CallModelEvent) {
@@ -310,12 +396,62 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 	}
 
 	allToolResults := make([]ExecutedToolResult, 0)
+	if req.Hooks != nil && len(state.PendingApprovals) == 0 && len(state.PendingToolOutputs) == 0 {
+		decision := req.Hooks.Run(ctx, HookContextData{
+			Event:  HookEventUserPromptSubmit,
+			Turn:   state.TurnCount,
+			Prompt: promptHookPayload(req.Prompt, req.Input),
+		})
+		if !decision.Allow {
+			state.Status = ConversationStatusStopped
+			emit(CallModelEvent{Type: "turn.end", Turn: state.TurnCount, Payload: decision.Reason})
+			return &CallModelResult{
+				Status: ConversationStatusStopped,
+				Turns:  state.TurnCount,
+				State:  cloneState(state),
+				sdk:    s,
+				req:    req,
+			}, nil
+		}
+	}
+	if len(state.PendingApprovals) == 0 && len(state.PendingToolOutputs) == 0 && len(newItems) > 0 {
+		state.Input = append(state.Input, newItems...)
+	}
 	if len(state.PendingApprovals) > 0 || len(state.PendingToolOutputs) > 0 {
-		paused, resumedResults, err := s.applyResumeDecisions(ctx, state, toolMap, req, emit)
+		paused, doomTripped, resumedResults, err := s.applyResumeDecisions(ctx, state, toolMap, req, emit)
 		if err != nil {
 			return nil, err
 		}
 		allToolResults = append(allToolResults, resumedResults...)
+		if doomTripped != "" {
+			doomMsg := fmt.Sprintf(locales.DoomLoopStopped, doomTripped)
+			stoppedPending := finalizePendingForDoomLoop(state.PendingApprovals, state.PendingToolOutputs, doomMsg)
+			for _, item := range stoppedPending {
+				state.UnsentOutputs = append(state.UnsentOutputs, item)
+				allToolResults = append(allToolResults, item)
+				evType := "tool.result"
+				if item.Rejected {
+					evType = "tool.rejected"
+				}
+				emit(CallModelEvent{Type: evType, Turn: state.TurnCount, CallID: item.CallID, ToolName: item.Name, Payload: item})
+			}
+			state.PendingApprovals = nil
+			state.PendingToolOutputs = nil
+			for _, item := range state.UnsentOutputs {
+				state.Input = append(state.Input, normalizeToolOutput(item))
+			}
+			state.UnsentOutputs = nil
+			state.Status = ConversationStatusStopped
+			emit(CallModelEvent{Type: "turn.end", Turn: state.TurnCount, Payload: doomMsg})
+			return &CallModelResult{
+				Status:      ConversationStatusStopped,
+				ToolResults: allToolResults,
+				Turns:       state.TurnCount,
+				State:       cloneState(state),
+				sdk:         s,
+				req:         req,
+			}, nil
+		}
 		if paused {
 			return &CallModelResult{
 				Status:             state.Status,
@@ -339,6 +475,7 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 		maxTurns = 10
 	}
 	useStream := req.Stream || req.OnEvent != nil
+	activeToolChoice := req.ToolChoice
 
 	var lastResponse map[string]any
 	var lastText string
@@ -379,8 +516,18 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 		if len(wireTools) > 0 {
 			wireBody["tools"] = wireTools
 		}
+		if activeToolChoice != nil {
+			wireBody["tool_choice"] = activeToolChoice
+		}
+		if req.ParallelToolCalls != nil {
+			wireBody["parallel_tool_calls"] = *req.ParallelToolCalls
+		}
 
 		turnResp, text, reasoning, err := s.sendResponsesTurn(ctx, wireBody, useStream, state.TurnCount, req.Options, emit)
+		if isForcedToolChoice(activeToolChoice) {
+			activeToolChoice = nil
+			req.ToolChoice = nil
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -390,21 +537,27 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 		totalTokens += extractTotalTokens(turnResp)
 
 		outputItems := extractOutputItems(turnResp)
-		for _, outItem := range outputItems {
-			state.Input = append(state.Input, outItem)
-		}
-
 		calls := extractFunctionCalls(outputItems)
 		respStatus, _ := turnResp["status"].(string)
-		if respStatus == "failed" {
-			state.Status = ConversationStatusFailed
+		if respStatus == "" {
+			respStatus = "completed"
+		}
+		if respStatus != "completed" {
+			for _, outItem := range outputItems {
+				if typ, _ := outItem["type"].(string); typ != "function_call" {
+					state.Input = append(state.Input, outItem)
+				}
+			}
+			if respStatus == "incomplete" {
+				state.Status = ConversationStatusIncomplete
+			} else {
+				state.Status = ConversationStatusFailed
+			}
 			emit(CallModelEvent{Type: "turn.end", Turn: state.TurnCount, Payload: respStatus})
 			break
 		}
-		if respStatus == "incomplete" && len(calls) == 0 {
-			state.Status = ConversationStatusIncomplete
-			emit(CallModelEvent{Type: "turn.end", Turn: state.TurnCount, Payload: respStatus})
-			break
+		for _, outItem := range outputItems {
+			state.Input = append(state.Input, outItem)
 		}
 
 		if len(calls) == 0 {
@@ -423,9 +576,22 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 
 		var approvals []PendingToolCall
 		var manualOutputs []PendingToolCall
-		var autoOutputs []ExecutedToolResult
+		orderedSlots := make([]*ExecutedToolResult, len(calls))
 
-		for _, call := range calls {
+		type doomEntry struct {
+			name string
+			args json.RawMessage
+		}
+		doomEntries := make([]*doomEntry, len(calls))
+
+		type runnableCall struct {
+			idx  int
+			tool AgentTool
+			call PendingToolCall
+		}
+		var runnable []runnableCall
+
+		for idx, call := range calls {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
@@ -438,8 +604,9 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 					Output: encodeToolValue(map[string]any{"error": errText}),
 					Error:  errText,
 				}
-				autoOutputs = append(autoOutputs, res)
-				allToolResults = append(allToolResults, res)
+				resCopy := res
+				orderedSlots[idx] = &resCopy
+				doomEntries[idx] = &doomEntry{name: call.Name, args: rawArgsForFingerprint(call.Arguments)}
 				emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: call.CallID, ToolName: call.Name, Payload: res})
 				continue
 			}
@@ -453,8 +620,9 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 					Output: encodeToolValue(map[string]any{"error": errText}),
 					Error:  errText,
 				}
-				autoOutputs = append(autoOutputs, res)
-				allToolResults = append(allToolResults, res)
+				resCopy := res
+				orderedSlots[idx] = &resCopy
+				doomEntries[idx] = &doomEntry{name: call.Name, args: rawArgsForFingerprint(call.Arguments)}
 				emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: call.CallID, ToolName: call.Name, Payload: res})
 				continue
 			}
@@ -469,8 +637,9 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 						Output: encodeToolValue(map[string]any{"error": errText}),
 						Error:  errText,
 					}
-					autoOutputs = append(autoOutputs, res)
-					allToolResults = append(allToolResults, res)
+					resCopy := res
+					orderedSlots[idx] = &resCopy
+					doomEntries[idx] = &doomEntry{name: call.Name, args: rawJSON}
 					emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: call.CallID, ToolName: call.Name, Payload: res})
 					continue
 				}
@@ -497,12 +666,151 @@ func (s *Melara) CallModel(ctx context.Context, req CallModelRequest) (*CallMode
 				continue
 			}
 
-			res, execErr := runAgentTool(ctx, tool, call, state.TurnCount, emit)
-			if execErr != nil {
-				return nil, execErr
+			if req.Hooks != nil {
+				pre := req.Hooks.Run(ctx, HookContextData{
+					Event:    HookEventPreToolUse,
+					Turn:     state.TurnCount,
+					ToolName: call.Name,
+					CallID:   call.CallID,
+					Args:     call.Parsed,
+				})
+				if !pre.Allow {
+					reason := pre.Reason
+					if reason == "" {
+						reason = locales.ToolRejectedByUser
+					}
+					res := ExecutedToolResult{
+						CallID:   call.CallID,
+						Name:     call.Name,
+						Output:   encodeToolValue(map[string]any{"error": reason, "rejected": true}),
+						Rejected: true,
+						Error:    reason,
+					}
+					resCopy := res
+					orderedSlots[idx] = &resCopy
+					doomEntries[idx] = &doomEntry{name: call.Name, args: call.Parsed}
+					emit(CallModelEvent{Type: "tool.rejected", Turn: state.TurnCount, CallID: call.CallID, ToolName: call.Name, Payload: res})
+					continue
+				}
+				if len(pre.UpdatedArgs) > 0 {
+					revalidated, valErr := revalidateUpdatedArgs(tool, pre.UpdatedArgs)
+					if valErr != nil {
+						errText := fmt.Sprintf(locales.ToolInvalidArguments, call.Name, valErr)
+						res := ExecutedToolResult{
+							CallID: call.CallID,
+							Name:   call.Name,
+							Output: encodeToolValue(map[string]any{"error": errText}),
+							Error:  errText,
+						}
+						resCopy := res
+						orderedSlots[idx] = &resCopy
+						doomEntries[idx] = &doomEntry{name: call.Name, args: pre.UpdatedArgs}
+						emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: call.CallID, ToolName: call.Name, Payload: res})
+						continue
+					}
+					call.Parsed = revalidated
+					call.Arguments = string(revalidated)
+				}
 			}
-			autoOutputs = append(autoOutputs, res)
-			allToolResults = append(allToolResults, res)
+
+			doomEntries[idx] = &doomEntry{name: call.Name, args: call.Parsed}
+			runnable = append(runnable, runnableCall{idx: idx, tool: tool, call: call})
+		}
+
+		if len(runnable) > 0 {
+			const maxConcurrentTools = 8
+			sem := make(chan struct{}, maxConcurrentTools)
+			var wg sync.WaitGroup
+			var emitMu sync.Mutex
+			safeEmit := func(ev CallModelEvent) {
+				emitMu.Lock()
+				defer emitMu.Unlock()
+				emit(ev)
+			}
+			execErrs := make([]error, len(runnable))
+			for rIdx, item := range runnable {
+				wg.Add(1)
+				go func(pos int, rc runnableCall) {
+					defer wg.Done()
+					sem <- struct{}{}
+					defer func() { <-sem }()
+					res, execErr := runAgentTool(ctx, rc.tool, rc.call, state.TurnCount, safeEmit)
+					if execErr != nil {
+						execErrs[pos] = execErr
+						return
+					}
+					resCopy := res
+					orderedSlots[rc.idx] = &resCopy
+				}(rIdx, item)
+			}
+			wg.Wait()
+			for _, execErr := range execErrs {
+				if execErr != nil {
+					return nil, execErr
+				}
+			}
+		}
+
+		var autoOutputs []ExecutedToolResult
+		for _, slot := range orderedSlots {
+			if slot != nil {
+				autoOutputs = append(autoOutputs, *slot)
+				allToolResults = append(allToolResults, *slot)
+			}
+		}
+		if req.Hooks != nil {
+			for _, rc := range runnable {
+				if slot := orderedSlots[rc.idx]; slot != nil {
+					slotCopy := *slot
+					req.Hooks.Run(ctx, HookContextData{
+						Event:    HookEventPostToolUse,
+						Turn:     state.TurnCount,
+						ToolName: rc.call.Name,
+						CallID:   rc.call.CallID,
+						Args:     rc.call.Parsed,
+						Result:   &slotCopy,
+					})
+				}
+			}
+		}
+		if req.DoomLoop != nil {
+			trippedTool := ""
+			for idx, slot := range orderedSlots {
+				entry := doomEntries[idx]
+				if slot != nil && entry != nil && req.DoomLoop.Record(entry.name, entry.args, slot.Error) && trippedTool == "" {
+					trippedTool = entry.name
+				}
+			}
+			if trippedTool != "" {
+				doomMsg := fmt.Sprintf(locales.DoomLoopStopped, trippedTool)
+				stoppedPending := finalizePendingForDoomLoop(approvals, manualOutputs, doomMsg)
+				for _, item := range stoppedPending {
+					autoOutputs = append(autoOutputs, item)
+					allToolResults = append(allToolResults, item)
+					evType := "tool.result"
+					if item.Rejected {
+						evType = "tool.rejected"
+					}
+					emit(CallModelEvent{Type: evType, Turn: state.TurnCount, CallID: item.CallID, ToolName: item.Name, Payload: item})
+				}
+				for _, out := range autoOutputs {
+					state.Input = append(state.Input, normalizeToolOutput(out))
+				}
+				state.Status = ConversationStatusStopped
+				emit(CallModelEvent{Type: "turn.end", Turn: state.TurnCount, Payload: doomMsg})
+				return &CallModelResult{
+					Status:      ConversationStatusStopped,
+					Text:        lastText,
+					Reasoning:   lastReasoning,
+					Response:    lastResponse,
+					ToolResults: allToolResults,
+					Turns:       state.TurnCount,
+					TotalTokens: totalTokens,
+					State:       cloneState(state),
+					sdk:         s,
+					req:         req,
+				}, nil
+			}
 		}
 
 		if len(approvals) > 0 || len(manualOutputs) > 0 {
@@ -567,14 +875,14 @@ func (s *Melara) applyResumeDecisions(
 	toolMap map[string]AgentTool,
 	req CallModelRequest,
 	emit func(CallModelEvent),
-) (bool, []ExecutedToolResult, error) {
+) (bool, string, []ExecutedToolResult, error) {
 	approveSet := make(map[string]struct{}, len(req.ApproveToolCalls))
 	for _, id := range req.ApproveToolCalls {
 		approveSet[id] = struct{}{}
 	}
 	for id := range req.RejectToolCalls {
 		if _, both := approveSet[id]; both {
-			return false, nil, fmt.Errorf(locales.ToolCallIDConflict, id)
+			return false, "", nil, fmt.Errorf(locales.ToolCallIDConflict, id)
 		}
 	}
 
@@ -585,6 +893,7 @@ func (s *Melara) applyResumeDecisions(
 
 	var results []ExecutedToolResult
 	var remainingApprovals []PendingToolCall
+	var doomTripped string
 	for _, pending := range state.PendingApprovals {
 		if _, approved := approveSet[pending.CallID]; approved {
 			tool, exists := toolMap[pending.Name]
@@ -598,18 +907,121 @@ func (s *Melara) applyResumeDecisions(
 				}
 				state.UnsentOutputs = append(state.UnsentOutputs, res)
 				results = append(results, res)
+				if req.DoomLoop != nil && req.DoomLoop.Record(pending.Name, rawArgsForFingerprint(pending.Arguments), res.Error) && doomTripped == "" {
+					doomTripped = pending.Name
+				}
 				continue
 			}
 			if tool.Execute == nil {
 				state.PendingToolOutputs = append(state.PendingToolOutputs, pending)
 				continue
 			}
+			rawJSON, parseErr := parseJSONArgs(pending.Arguments)
+			if parseErr != nil {
+				errText := fmt.Sprintf(locales.ToolInvalidArguments, pending.Name, parseErr)
+				res := ExecutedToolResult{
+					CallID: pending.CallID,
+					Name:   pending.Name,
+					Output: encodeToolValue(map[string]any{"error": errText}),
+					Error:  errText,
+				}
+				state.UnsentOutputs = append(state.UnsentOutputs, res)
+				results = append(results, res)
+				emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: pending.CallID, ToolName: pending.Name, Payload: res})
+				if req.DoomLoop != nil && req.DoomLoop.Record(pending.Name, rawArgsForFingerprint(pending.Arguments), res.Error) && doomTripped == "" {
+					doomTripped = pending.Name
+				}
+				continue
+			}
+			if tool.ValidateInput != nil {
+				if valErr := tool.ValidateInput(rawJSON); valErr != nil {
+					errText := fmt.Sprintf(locales.ToolInvalidArguments, pending.Name, valErr)
+					res := ExecutedToolResult{
+						CallID: pending.CallID,
+						Name:   pending.Name,
+						Output: encodeToolValue(map[string]any{"error": errText}),
+						Error:  errText,
+					}
+					state.UnsentOutputs = append(state.UnsentOutputs, res)
+					results = append(results, res)
+					emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: pending.CallID, ToolName: pending.Name, Payload: res})
+					if req.DoomLoop != nil && req.DoomLoop.Record(pending.Name, rawJSON, res.Error) && doomTripped == "" {
+						doomTripped = pending.Name
+					}
+					continue
+				}
+			}
+			pending.Parsed = rawJSON
+			if req.Hooks != nil {
+				pre := req.Hooks.Run(ctx, HookContextData{
+					Event:    HookEventPreToolUse,
+					Turn:     state.TurnCount,
+					ToolName: pending.Name,
+					CallID:   pending.CallID,
+					Args:     pending.Parsed,
+				})
+				if !pre.Allow {
+					reason := pre.Reason
+					if reason == "" {
+						reason = locales.ToolRejectedByUser
+					}
+					res := ExecutedToolResult{
+						CallID:   pending.CallID,
+						Name:     pending.Name,
+						Output:   encodeToolValue(map[string]any{"error": reason, "rejected": true}),
+						Rejected: true,
+						Error:    reason,
+					}
+					state.UnsentOutputs = append(state.UnsentOutputs, res)
+					results = append(results, res)
+					emit(CallModelEvent{Type: "tool.rejected", Turn: state.TurnCount, CallID: pending.CallID, ToolName: pending.Name, Payload: res})
+					if req.DoomLoop != nil && req.DoomLoop.Record(pending.Name, pending.Parsed, res.Error) && doomTripped == "" {
+						doomTripped = pending.Name
+					}
+					continue
+				}
+				if len(pre.UpdatedArgs) > 0 {
+					revalidated, valErr := revalidateUpdatedArgs(tool, pre.UpdatedArgs)
+					if valErr != nil {
+						errText := fmt.Sprintf(locales.ToolInvalidArguments, pending.Name, valErr)
+						res := ExecutedToolResult{
+							CallID: pending.CallID,
+							Name:   pending.Name,
+							Output: encodeToolValue(map[string]any{"error": errText}),
+							Error:  errText,
+						}
+						state.UnsentOutputs = append(state.UnsentOutputs, res)
+						results = append(results, res)
+						emit(CallModelEvent{Type: "tool.result", Turn: state.TurnCount, CallID: pending.CallID, ToolName: pending.Name, Payload: res})
+						if req.DoomLoop != nil && req.DoomLoop.Record(pending.Name, pre.UpdatedArgs, res.Error) && doomTripped == "" {
+							doomTripped = pending.Name
+						}
+						continue
+					}
+					pending.Parsed = revalidated
+					pending.Arguments = string(revalidated)
+				}
+			}
 			res, err := runAgentTool(ctx, tool, pending, state.TurnCount, emit)
 			if err != nil {
-				return false, nil, err
+				return false, "", nil, err
+			}
+			if req.Hooks != nil {
+				resCopy := res
+				req.Hooks.Run(ctx, HookContextData{
+					Event:    HookEventPostToolUse,
+					Turn:     state.TurnCount,
+					ToolName: pending.Name,
+					CallID:   pending.CallID,
+					Args:     pending.Parsed,
+					Result:   &resCopy,
+				})
 			}
 			state.UnsentOutputs = append(state.UnsentOutputs, res)
 			results = append(results, res)
+			if req.DoomLoop != nil && req.DoomLoop.Record(pending.Name, pending.Parsed, res.Error) && doomTripped == "" {
+				doomTripped = pending.Name
+			}
 			continue
 		}
 		if reason, rejected := req.RejectToolCalls[pending.CallID]; rejected {
@@ -655,15 +1067,18 @@ func (s *Melara) applyResumeDecisions(
 	}
 	state.PendingToolOutputs = remainingOutputs
 
+	if doomTripped != "" {
+		return false, doomTripped, results, nil
+	}
 	if len(state.PendingApprovals) > 0 {
 		state.Status = ConversationStatusAwaitingApproval
-		return true, results, nil
+		return true, "", results, nil
 	}
 	if len(state.PendingToolOutputs) > 0 {
 		state.Status = ConversationStatusAwaitingToolOutput
-		return true, results, nil
+		return true, "", results, nil
 	}
-	return false, results, nil
+	return false, "", results, nil
 }
 
 func runAgentTool(
@@ -801,10 +1216,8 @@ func (s *Melara) sendResponsesTurn(
 		if afterRes != nil {
 			res = afterRes
 		}
-		rawBody, readErr := utils.ConsumeRawBody(res)
-		if readErr != nil {
-			return nil, "", "", readErr
-		}
+		// Keep HTTP status and partial body when a 4XX/5XX body truncates mid-read.
+		rawBody, _ := utils.ConsumeRawBodyPartial(res)
 		return nil, "", "", mapAPIError(res, rawBody)
 	}
 
@@ -815,6 +1228,7 @@ func (s *Melara) sendResponsesTurn(
 
 	ct := res.Header.Get("Content-Type")
 	if utils.MatchContentType(ct, `text/event-stream`) {
+		res.Body = s.wrapIdleTimeout(res.Body, s.resolveStreamIdleTimeout(o))
 		return readResponsesStream(ctx, res, turn, emit)
 	}
 
@@ -864,6 +1278,10 @@ func readResponsesStream(
 	var reasoningBuf strings.Builder
 	var completed map[string]any
 	var outputItems []any
+	itemIDToCallID := map[string]string{}
+	pendingCalls := map[string]map[string]any{}
+	doneCalls := map[string]bool{}
+	var pendingOrder []string
 
 	for es.Next() {
 		ev := es.Value()
@@ -882,14 +1300,115 @@ func readResponsesStream(
 				reasoningBuf.WriteString(d)
 				emit(CallModelEvent{Type: "reasoning.delta", Turn: turn, Delta: d})
 			}
+		case "response.output_item.added":
+			if item, ok := (*ev)["item"].(map[string]any); ok && item["type"] == "function_call" {
+				itemID, _ := item["id"].(string)
+				callID, _ := item["call_id"].(string)
+				if callID == "" {
+					callID = itemID
+				}
+				if itemID != "" && callID != "" {
+					itemIDToCallID[itemID] = callID
+				}
+				key := itemID
+				if key == "" {
+					key = callID
+				}
+				if key != "" {
+					if _, exists := pendingCalls[key]; !exists {
+						pendingOrder = append(pendingOrder, key)
+					}
+					name, _ := item["name"].(string)
+					args, _ := item["arguments"].(string)
+					pendingCalls[key] = map[string]any{
+						"type":      "function_call",
+						"id":        key,
+						"call_id":   callID,
+						"name":      name,
+						"arguments": args,
+					}
+				}
+			}
 		case "response.function_call_arguments.delta":
 			if d, ok := (*ev)["delta"].(string); ok {
-				callID, _ := (*ev)["item_id"].(string)
+				itemID, _ := (*ev)["item_id"].(string)
+				callID, _ := (*ev)["call_id"].(string)
+				if callID == "" {
+					if mapped, ok := itemIDToCallID[itemID]; ok {
+						callID = mapped
+					} else {
+						callID = itemID
+					}
+				}
+				key := itemID
+				if key == "" {
+					key = callID
+				}
+				if key != "" {
+					entry, exists := pendingCalls[key]
+					if !exists {
+						pendingOrder = append(pendingOrder, key)
+						name, _ := (*ev)["name"].(string)
+						entry = map[string]any{
+							"type":      "function_call",
+							"id":        key,
+							"call_id":   callID,
+							"name":      name,
+							"arguments": "",
+						}
+						pendingCalls[key] = entry
+					}
+					prev, _ := entry["arguments"].(string)
+					entry["arguments"] = prev + d
+				}
 				emit(CallModelEvent{Type: "tool.args_delta", Turn: turn, CallID: callID, Delta: d})
+			}
+		case "response.function_call_arguments.done":
+			itemID, _ := (*ev)["item_id"].(string)
+			callID, _ := (*ev)["call_id"].(string)
+			if callID == "" {
+				if mapped, ok := itemIDToCallID[itemID]; ok {
+					callID = mapped
+				} else {
+					callID = itemID
+				}
+			}
+			key := itemID
+			if key == "" {
+				key = callID
+			}
+			if key != "" {
+				entry, exists := pendingCalls[key]
+				if !exists {
+					pendingOrder = append(pendingOrder, key)
+					entry = map[string]any{
+						"type":      "function_call",
+						"id":        key,
+						"call_id":   callID,
+						"name":      "",
+						"arguments": "",
+					}
+					pendingCalls[key] = entry
+				}
+				if name, ok := (*ev)["name"].(string); ok && name != "" {
+					entry["name"] = name
+				}
+				if args, ok := (*ev)["arguments"].(string); ok {
+					entry["arguments"] = args
+				}
+				doneCalls[key] = true
 			}
 		case "response.output_item.done":
 			if item, ok := (*ev)["item"].(map[string]any); ok {
 				outputItems = append(outputItems, item)
+				if id, ok := item["id"].(string); ok && id != "" {
+					delete(pendingCalls, id)
+					delete(doneCalls, id)
+				}
+				if cid, ok := item["call_id"].(string); ok && cid != "" {
+					delete(pendingCalls, cid)
+					delete(doneCalls, cid)
+				}
 			}
 		case "response.completed", "response.incomplete", "response.failed":
 			if respObj, ok := (*ev)["response"].(map[string]any); ok {
@@ -917,9 +1436,28 @@ func readResponsesStream(
 		if !es.SentinelReceived() {
 			return nil, "", "", sdkerrors.NewAPIError(locales.CallModelStreamTruncated, res.StatusCode, "", res)
 		}
-		completed = map[string]any{
-			"status": "completed",
-			"output": outputItems,
+		unfinished := false
+		for key := range pendingCalls {
+			if !doneCalls[key] {
+				unfinished = true
+				break
+			}
+		}
+		if unfinished {
+			completed = map[string]any{
+				"status": "incomplete",
+				"output": outputItems,
+			}
+		} else {
+			for _, key := range pendingOrder {
+				if entry, ok := pendingCalls[key]; ok {
+					outputItems = append(outputItems, entry)
+				}
+			}
+			completed = map[string]any{
+				"status": "completed",
+				"output": outputItems,
+			}
 		}
 	}
 	text := textBuf.String()
@@ -1033,6 +1571,59 @@ func parseJSONArgs(raw string) (json.RawMessage, error) {
 		return nil, errors.New(locales.ToolMalformedJSON)
 	}
 	return json.RawMessage(trimmed), nil
+}
+
+func revalidateUpdatedArgs(tool AgentTool, raw json.RawMessage) (json.RawMessage, error) {
+	parsed, err := parseJSONArgs(string(raw))
+	if err != nil {
+		return nil, err
+	}
+	if tool.ValidateInput != nil {
+		if valErr := tool.ValidateInput(parsed); valErr != nil {
+			return nil, valErr
+		}
+	}
+	return parsed, nil
+}
+
+func rawArgsForFingerprint(raw string) json.RawMessage {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return json.RawMessage(`{}`)
+	}
+	return json.RawMessage(trimmed)
+}
+
+func promptHookPayload(prompt string, input []map[string]any) any {
+	if prompt != "" && len(input) > 0 {
+		return map[string]any{"prompt": prompt, "input": input}
+	}
+	if prompt != "" {
+		return prompt
+	}
+	return input
+}
+
+func finalizePendingForDoomLoop(approvals, manualOutputs []PendingToolCall, doomMsg string) []ExecutedToolResult {
+	stopped := make([]ExecutedToolResult, 0, len(approvals)+len(manualOutputs))
+	for _, pending := range approvals {
+		stopped = append(stopped, ExecutedToolResult{
+			CallID:   pending.CallID,
+			Name:     pending.Name,
+			Output:   encodeToolValue(map[string]any{"error": doomMsg, "rejected": true}),
+			Rejected: true,
+			Error:    doomMsg,
+		})
+	}
+	for _, pending := range manualOutputs {
+		stopped = append(stopped, ExecutedToolResult{
+			CallID: pending.CallID,
+			Name:   pending.Name,
+			Output: encodeToolValue(map[string]any{"error": doomMsg}),
+			Error:  doomMsg,
+		})
+	}
+	return stopped
 }
 
 func checkStopConditions(conds []StopCondition, sc StopContext) bool {

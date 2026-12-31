@@ -11,6 +11,7 @@ type ServerToolUseDetails struct {
 	ToolCallsExecuted optionalnullable.OptionalNullable[int64] `json:"tool_calls_executed,omitzero"`
 	// Total number of Melara server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here.
 	ToolCallsRequested optionalnullable.OptionalNullable[int64] `json:"tool_calls_requested,omitzero"`
+	WebFetchRequests   optionalnullable.OptionalNullable[int64] `json:"web_fetch_requests,omitzero"`
 	// Number of web searches performed by server-side tools. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.
 	WebSearchRequests optionalnullable.OptionalNullable[int64] `json:"web_search_requests,omitzero"`
 }
@@ -38,6 +39,13 @@ func (s *ServerToolUseDetails) GetToolCallsRequested() optionalnullable.Optional
 		return nil
 	}
 	return s.ToolCallsRequested
+}
+
+func (s *ServerToolUseDetails) GetWebFetchRequests() optionalnullable.OptionalNullable[int64] {
+	if s == nil {
+		return nil
+	}
+	return s.WebFetchRequests
 }
 
 func (s *ServerToolUseDetails) GetWebSearchRequests() optionalnullable.OptionalNullable[int64] {

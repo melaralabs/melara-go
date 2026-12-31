@@ -45,12 +45,18 @@ func (c *ChatUsageCompletionTokensDetails) GetRejectedPredictionTokens() optiona
 	return c.RejectedPredictionTokens
 }
 
+type CacheWriteTokensDetails struct {
+	Ttl30mTokens *int64 `json:"ttl_30m_tokens,omitzero"`
+	Ttl12hTokens *int64 `json:"ttl_12h_tokens,omitzero"`
+}
+
 // ChatUsagePromptTokensDetails - Detailed prompt token usage
 type ChatUsagePromptTokensDetails struct {
 	// Audio input tokens
 	AudioTokens *int64 `json:"audio_tokens,omitzero"`
 	// Tokens written to cache. Only returned for models with explicit caching and cache write pricing.
-	CacheWriteTokens *int64 `json:"cache_write_tokens,omitzero"`
+	CacheWriteTokens        *int64                   `json:"cache_write_tokens,omitzero"`
+	CacheWriteTokensDetails *CacheWriteTokensDetails `json:"cache_write_tokens_details,omitzero"`
 	// Cached prompt tokens
 	CachedTokens *int64 `json:"cached_tokens,omitzero"`
 	// Video input tokens
@@ -69,6 +75,13 @@ func (c *ChatUsagePromptTokensDetails) GetCacheWriteTokens() *int64 {
 		return nil
 	}
 	return c.CacheWriteTokens
+}
+
+func (c *ChatUsagePromptTokensDetails) GetCacheWriteTokensDetails() *CacheWriteTokensDetails {
+	if c == nil {
+		return nil
+	}
+	return c.CacheWriteTokensDetails
 }
 
 func (c *ChatUsagePromptTokensDetails) GetCachedTokens() *int64 {

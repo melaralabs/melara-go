@@ -3,11 +3,13 @@ package utils
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"github.com/melaralabs/melara-go/internal/locales"
 	"io"
 	"math/big"
 	"net/http"
+	"net/url"
 	"os"
 	"reflect"
 	"regexp"
@@ -231,8 +233,20 @@ func parseParamTag(tagKey string, field reflect.StructField, defaultStyle string
 	return tag
 }
 
-func escapePathValue(val interface{}, allowReserved bool) string {
-	return valToString(val)
+func escapePathValue(val interface{}, allowReserved bool) (string, error) {
+	s := valToString(val)
+	if s == "." || s == ".." {
+		return "", errors.New(locales.InvalidPathParam)
+	}
+	if allowReserved {
+		for _, seg := range strings.Split(s, "/") {
+			if seg == "." || seg == ".." {
+				return "", errors.New(locales.InvalidPathParam)
+			}
+		}
+		return percentEncode(s, reservedPathChars), nil
+	}
+	return url.PathEscape(s), nil
 }
 
 func escapeExceptReserved(s string) string {
@@ -445,6 +459,18 @@ func ConsumeRawBody(res *http.Response) ([]byte, error) {
 	}
 
 	res.Body = io.NopCloser(bytes.NewBuffer(rawBody))
+
+	return rawBody, nil
+}
+
+func ConsumeRawBodyPartial(res *http.Response) ([]byte, error) {
+	defer res.Body.Close()
+
+	rawBody, err := io.ReadAll(res.Body)
+	res.Body = io.NopCloser(bytes.NewBuffer(rawBody))
+	if err != nil {
+		return rawBody, fmt.Errorf(locales.ErrorReadingResponseBody, err)
+	}
 
 	return rawBody, nil
 }

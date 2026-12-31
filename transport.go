@@ -4,8 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
 
 	"github.com/melaralabs/melara-go/internal/hooks"
 	"github.com/melaralabs/melara-go/internal/locales"
@@ -13,13 +20,14 @@ import (
 	"github.com/melaralabs/melara-go/models/operations"
 	"github.com/melaralabs/melara-go/models/sdkerrors"
 	"github.com/melaralabs/melara-go/retry"
+	"github.com/melaralabs/melara-go/types/stream"
 )
 
 // The hand-written resources share the generated calls' key, hooks and retry path.
 func (s *Melara) callOptions(opts []operations.Option) (operations.Options, string, error) {
 	o := operations.Options{}
 	for _, opt := range opts {
-		if err := opt(&o, operations.SupportedOptionRetries, operations.SupportedOptionTimeout); err != nil {
+		if err := opt(&o, operations.SupportedOptionRetries, operations.SupportedOptionTimeout, operations.SupportedOptionStreamIdleTimeout); err != nil {
 			return o, "", err
 		}
 	}
@@ -108,6 +116,9 @@ func (s *Melara) exchange(ctx context.Context, hookCtx hooks.HookContext, req *h
 		if afterRes != nil {
 			res = afterRes
 		}
+		// Keep HTTP status and partial body when a 4XX/5XX body truncates mid-read.
+		body, _ := utils.ConsumeRawBodyPartial(res)
+		return res, body, nil
 	} else {
 		res, err = s.hooks.AfterSuccess(hooks.AfterSuccessContext{HookContext: hookCtx}, res)
 		if err != nil {
@@ -193,4 +204,376 @@ func mapAPIError(res *http.Response, rawBody []byte) error {
 		return &statusAPIError{typed: typed, api: apiErr}
 	}
 	return apiErr
+}
+
+type MultipartFile struct {
+	Field    string
+	Filename string
+	Content  []byte
+}
+
+func encodePathSegment(value, name string) (string, error) {
+	if value == "" || strings.TrimSpace(value) != value {
+		return "", fmt.Errorf(locales.NonEmptyStringRequired, name)
+	}
+	if value == "." || value == ".." {
+		return "", errors.New(locales.InvalidPathParam)
+	}
+	return url.PathEscape(value), nil
+}
+
+func (s *Melara) buildURL(base, path string, query url.Values) (string, error) {
+	if _, err := url.Parse(base); err != nil {
+		return "", err
+	}
+	target := strings.TrimSuffix(base, "/") + "/" + strings.TrimPrefix(path, "/")
+	if len(query) > 0 {
+		return target + "?" + query.Encode(), nil
+	}
+	return target, nil
+}
+
+func (s *Melara) retryConfig(method string, o operations.Options) (*retry.Config, []string) {
+	retries := o.Retries
+	if retries == nil {
+		retries = s.sdkConfiguration.RetryConfig
+	}
+	if retries == nil {
+		retries = retry.DefaultConfig()
+	}
+	// Only 429 is safe to replay for POST; other errors may follow billed execution.
+	codes := retry.StatusCodes()
+	if method == "POST" {
+		codes = []string{"429"}
+	}
+	return retries, codes
+}
+
+func (s *Melara) sendJSON(ctx context.Context, method, path string, query url.Values, opID string, body any, opts []operations.Option) (json.RawMessage, error) {
+	o, base, err := s.callOptions(opts)
+	if err != nil {
+		return nil, err
+	}
+	target, err := s.buildURL(base, path, query)
+	if err != nil {
+		return nil, err
+	}
+	var payload []byte
+	if body != nil {
+		if payload, err = json.Marshal(body); err != nil {
+			return nil, err
+		}
+	}
+	req, err := s.newRequest(ctx, method, target, payload, o)
+	if err != nil {
+		return nil, err
+	}
+	retries, codes := s.retryConfig(method, o)
+	res, answer, err := s.exchange(ctx, s.hookContext(ctx, opID, base), req, o, retries, codes)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode >= 400 {
+		return nil, mapAPIError(res, answer)
+	}
+	return answer, nil
+}
+
+func (s *Melara) sendBytes(ctx context.Context, method, path string, query url.Values, opID string, opts []operations.Option) ([]byte, error) {
+	o, base, err := s.callOptions(opts)
+	if err != nil {
+		return nil, err
+	}
+	target, err := s.buildURL(base, path, query)
+	if err != nil {
+		return nil, err
+	}
+	req, err := s.newRequest(ctx, method, target, nil, o)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/octet-stream")
+	retries, codes := s.retryConfig(method, o)
+	res, answer, err := s.exchange(ctx, s.hookContext(ctx, opID, base), req, o, retries, codes)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode >= 400 {
+		return nil, mapAPIError(res, answer)
+	}
+	return answer, nil
+}
+
+func (s *Melara) sendMultipart(ctx context.Context, method, path, opID string, fields map[string]string, files []MultipartFile, opts []operations.Option) (*http.Response, []byte, error) {
+	o, base, err := s.callOptions(opts)
+	if err != nil {
+		return nil, nil, err
+	}
+	target, err := s.buildURL(base, path, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	for k, v := range fields {
+		if err := writer.WriteField(k, v); err != nil {
+			return nil, nil, err
+		}
+	}
+	for _, f := range files {
+		part, err := writer.CreateFormFile(f.Field, f.Filename)
+		if err != nil {
+			return nil, nil, err
+		}
+		if _, err := part.Write(f.Content); err != nil {
+			return nil, nil, err
+		}
+	}
+	if err := writer.Close(); err != nil {
+		return nil, nil, err
+	}
+	req, err := s.newRequest(ctx, method, target, buf.Bytes(), o)
+	if err != nil {
+		return nil, nil, err
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	retries, codes := s.retryConfig(method, o)
+	res, answer, err := s.exchange(ctx, s.hookContext(ctx, opID, base), req, o, retries, codes)
+	if err != nil {
+		return nil, nil, err
+	}
+	if res.StatusCode >= 400 {
+		return nil, nil, mapAPIError(res, answer)
+	}
+	return res, answer, nil
+}
+
+func (s *Melara) sendSSE(ctx context.Context, method, path, opID string, body any, opts []operations.Option) (*stream.EventStream[json.RawMessage], error) {
+	var payload []byte
+	if body != nil {
+		var err error
+		if payload, err = json.Marshal(body); err != nil {
+			return nil, err
+		}
+	}
+	return s.sendSSERaw(ctx, method, path, opID, payload, "application/json", opts)
+}
+
+func (s *Melara) sendMultipartSSE(ctx context.Context, method, path, opID string, fields map[string]string, files []MultipartFile, opts []operations.Option) (*stream.EventStream[json.RawMessage], error) {
+	payload, contentType, err := encodeMultipart(fields, files)
+	if err != nil {
+		return nil, err
+	}
+	return s.sendSSERaw(ctx, method, path, opID, payload, contentType, opts)
+}
+
+func encodeMultipart(fields map[string]string, files []MultipartFile) ([]byte, string, error) {
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	for k, v := range fields {
+		if err := writer.WriteField(k, v); err != nil {
+			return nil, "", err
+		}
+	}
+	for _, f := range files {
+		part, err := writer.CreateFormFile(f.Field, f.Filename)
+		if err != nil {
+			return nil, "", err
+		}
+		if _, err := part.Write(f.Content); err != nil {
+			return nil, "", err
+		}
+	}
+	if err := writer.Close(); err != nil {
+		return nil, "", err
+	}
+	return buf.Bytes(), writer.FormDataContentType(), nil
+}
+
+func (s *Melara) sendSSERaw(ctx context.Context, method, path, opID string, payload []byte, contentType string, opts []operations.Option) (*stream.EventStream[json.RawMessage], error) {
+	o, base, err := s.callOptions(opts)
+	if err != nil {
+		return nil, err
+	}
+	target, err := s.buildURL(base, path, nil)
+	if err != nil {
+		return nil, err
+	}
+	timeout := o.Timeout
+	if timeout == nil {
+		timeout = s.sdkConfiguration.Timeout
+	}
+	var streamCancel context.CancelFunc
+	if timeout != nil {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, *timeout)
+		streamCancel = cancel
+		defer func() {
+			if streamCancel != nil {
+				streamCancel()
+			}
+		}()
+	}
+	req, err := s.newRequest(ctx, method, target, payload, o)
+	if err != nil {
+		return nil, err
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	req.Header.Set("Accept", "text/event-stream")
+	hookCtx := s.hookContext(ctx, opID, base)
+	retries, codes := s.retryConfig(method, o)
+	once := func() (*http.Response, error) {
+		if req.GetBody != nil {
+			copyBody, err := req.GetBody()
+			if err != nil {
+				return nil, err
+			}
+			req.Body = copyBody
+		}
+		prepared, err := s.hooks.BeforeRequest(hooks.BeforeRequestContext{HookContext: hookCtx}, req)
+		if err != nil {
+			return nil, retry.Permanent(err)
+		}
+		res, err := s.sdkConfiguration.Client.Do(prepared)
+		if err != nil {
+			_, err = s.hooks.AfterError(hooks.AfterErrorContext{HookContext: hookCtx}, nil, err)
+		}
+		return res, err
+	}
+	var res *http.Response
+	if retries != nil {
+		res, err = utils.Retry(ctx, utils.Retries{Config: retries, StatusCodes: codes}, once)
+	} else {
+		res, err = once()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if utils.MatchStatusCodes([]string{"4XX", "5XX"}, res.StatusCode) {
+		afterRes, afterErr := s.hooks.AfterError(hooks.AfterErrorContext{HookContext: hookCtx}, res, nil)
+		if afterErr != nil {
+			return nil, afterErr
+		}
+		if afterRes != nil {
+			res = afterRes
+		}
+		raw, _ := utils.ConsumeRawBodyPartial(res)
+		return nil, mapAPIError(res, raw)
+	}
+	res, err = s.hooks.AfterSuccess(hooks.AfterSuccessContext{HookContext: hookCtx}, res)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader := s.wrapIdleTimeout(res.Body, s.resolveStreamIdleTimeout(o))
+	es := stream.NewEventStream(ctx, bodyReader, func(se []byte) (json.RawMessage, error) {
+		if failure := streamError(se, res); failure != nil {
+			return nil, failure
+		}
+		var env struct {
+			Data json.RawMessage `json:"data"`
+		}
+		if json.Unmarshal(se, &env) == nil && len(env.Data) > 0 {
+			out := make(json.RawMessage, len(env.Data))
+			copy(out, env.Data)
+			return out, nil
+		}
+		out := make(json.RawMessage, len(se))
+		copy(out, se)
+		return out, nil
+	}, "[DONE]", stream.WithCancel[json.RawMessage](streamCancel))
+	streamCancel = nil
+	return es, nil
+}
+
+func (s *Melara) resolveStreamIdleTimeout(o operations.Options) time.Duration {
+	if o.StreamIdleTimeout != nil {
+		return *o.StreamIdleTimeout
+	}
+	if s.streamIdleTimeout != nil {
+		return *s.streamIdleTimeout
+	}
+	return defaultStreamIdleTimeout
+}
+
+type idleTimeoutReader struct {
+	body      io.ReadCloser
+	timeout   time.Duration
+	mu        sync.Mutex
+	timer     *time.Timer
+	gen       uint64
+	timedOut  bool
+	closed    bool
+	closeOnce sync.Once
+	closeErr  error
+}
+
+func (s *Melara) wrapIdleTimeout(body io.ReadCloser, timeout time.Duration) io.ReadCloser {
+	if body == nil || timeout <= 0 {
+		return body
+	}
+	return &idleTimeoutReader{body: body, timeout: timeout}
+}
+
+func (r *idleTimeoutReader) closeBody() error {
+	r.closeOnce.Do(func() {
+		r.closeErr = r.body.Close()
+	})
+	return r.closeErr
+}
+
+func (r *idleTimeoutReader) Read(p []byte) (int, error) {
+	// Arm the idle timer only while Read is blocked so slow consumers never trip it.
+	r.mu.Lock()
+	if r.closed {
+		timedOut := r.timedOut
+		r.mu.Unlock()
+		if timedOut {
+			return 0, fmt.Errorf(locales.StreamIdleTimeout, r.timeout, context.DeadlineExceeded)
+		}
+		return 0, io.EOF
+	}
+	r.gen++
+	gen := r.gen
+	r.timer = time.AfterFunc(r.timeout, func() {
+		r.mu.Lock()
+		if r.closed || r.gen != gen {
+			r.mu.Unlock()
+			return
+		}
+		r.timedOut = true
+		r.closed = true
+		r.mu.Unlock()
+		_ = r.closeBody()
+	})
+	r.mu.Unlock()
+
+	n, err := r.body.Read(p)
+
+	r.mu.Lock()
+	r.gen++
+	if r.timer != nil {
+		r.timer.Stop()
+		r.timer = nil
+	}
+	timedOut := r.timedOut
+	r.mu.Unlock()
+
+	if err != nil && timedOut {
+		return n, fmt.Errorf(locales.StreamIdleTimeout, r.timeout, context.DeadlineExceeded)
+	}
+	return n, err
+}
+
+func (r *idleTimeoutReader) Close() error {
+	r.mu.Lock()
+	r.closed = true
+	r.gen++
+	if r.timer != nil {
+		r.timer.Stop()
+		r.timer = nil
+	}
+	r.mu.Unlock()
+	return r.closeBody()
 }

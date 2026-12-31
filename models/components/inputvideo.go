@@ -53,11 +53,18 @@ func (e *InputVideoType) UnmarshalJSON(data []byte) error {
 	}
 }
 
+type InputVideoMetadata struct {
+	FPS         *float64 `json:"fps,omitzero"`
+	StartOffset *string  `json:"start_offset,omitzero"`
+	EndOffset   *string  `json:"end_offset,omitzero"`
+}
+
 // InputVideo - Video input content item
 type InputVideo struct {
 	// Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini).
-	Processing *InputVideoProcessing `json:"processing,omitzero"`
-	Type       InputVideoType        `json:"type"`
+	Processing    *InputVideoProcessing `json:"processing,omitzero"`
+	Type          InputVideoType        `json:"type"`
+	VideoMetadata *InputVideoMetadata   `json:"video_metadata,omitzero"`
 	// A base64 data URL or remote URL that resolves to a video file
 	VideoURL string `json:"video_url"`
 }
@@ -85,6 +92,13 @@ func (i *InputVideo) GetType() InputVideoType {
 		return InputVideoType("")
 	}
 	return i.Type
+}
+
+func (i *InputVideo) GetVideoMetadata() *InputVideoMetadata {
+	if i == nil {
+		return nil
+	}
+	return i.VideoMetadata
 }
 
 func (i *InputVideo) GetVideoURL() string {
