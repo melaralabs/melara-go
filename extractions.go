@@ -42,6 +42,9 @@ func (e *Extractions) Create(ctx context.Context, req ExtractionsRequest, opts .
 		if _, ok := req.Extra["questions"]; ok {
 			return nil, errors.New(locales.ExtractionsQuestionsForbidden)
 		}
+		if _, err := normalizeProviderInBody(req.Extra); err != nil {
+			return nil, err
+		}
 	}
 	if strings.TrimSpace(req.Model) == "" {
 		return nil, fmt.Errorf(locales.NonEmptyStringRequired, "model")

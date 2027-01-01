@@ -23,7 +23,7 @@ import (
 )
 
 // Version is the version of this module.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 const connectTimeout = 10 * time.Second
 const defaultStreamIdleTimeout = 5 * time.Minute

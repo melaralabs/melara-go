@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/melaralabs/melara-go/models/components"
@@ -391,5 +392,180 @@ func TestWave2Validation(t *testing.T) {
 	}
 	if _, err := client.Tools.List(ctx, ToolsListParams{Limit: Int(101)}); err == nil {
 		t.Fatal("expected tools limit error")
+	}
+	var badHits atomic.Int32
+	badSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		badHits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer badSrv.Close()
+	badClient := New(WithSecurity("k"), WithServerURL(badSrv.URL+"/v1"))
+	for _, bad := range []any{
+		"yes",
+		123,
+		[]any{},
+		map[string]any{"verified_zdr": "true"},
+		map[string]any{"verified_zdr": 1},
+		map[string]any{"zdr": "true"},
+		map[string]any{"zdr": "other"},
+		map[string]any{"zdr": 1},
+		json.RawMessage(`"yes"`),
+		json.RawMessage(`{"zdr":"true"}`),
+	} {
+		if _, err := badClient.Extractions.Create(ctx, ExtractionsRequest{
+			Model: "e", Fields: map[string]any{"a": 1}, State: String("x"),
+			Extra: map[string]any{"provider": bad},
+		}); err == nil {
+			t.Fatalf("expected invalid provider %#v rejected", bad)
+		}
+	}
+	badStr := "other"
+	if _, err := badClient.Extractions.Create(ctx, ExtractionsRequest{
+		Model: "e", Fields: map[string]any{"a": 1}, State: String("x"),
+		Extra: map[string]any{"provider": components.ProviderPreferences{
+			Zdr: Pointer(components.ZdrPreference{String: &badStr, Type: components.ZdrPreferenceTypeVerified}),
+		}},
+	}); err == nil {
+		t.Fatal("expected invalid ZdrPreference string rejected")
+	}
+	if badHits.Load() != 0 {
+		t.Fatalf("expected zero HTTP requests for invalid providers, got %d", badHits.Load())
+	}
+}
+
+func TestVerifiedZdrPreferenceJSON(t *testing.T) {
+	bTrue := components.CreateZdrBool(true)
+	bFalse := components.CreateZdrBool(false)
+	verified := components.CreateZdrVerified()
+	prefs := components.ProviderPreferences{
+		Zdr:         &verified,
+		VerifiedZdr: Bool(true),
+	}
+	encoded, err := json.Marshal(prefs)
+	if err != nil {
+		t.Fatalf("marshal verified prefs: %v", err)
+	}
+	if string(encoded) != `{"verified_zdr":true,"zdr":"verified"}` {
+		t.Fatalf("unexpected encoded prefs: %s", encoded)
+	}
+	var decoded components.ProviderPreferences
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatalf("unmarshal verified prefs: %v", err)
+	}
+	z := decoded.GetZdr()
+	if z == nil || z.Type != components.ZdrPreferenceTypeVerified || z.String == nil || *z.String != "verified" {
+		t.Fatalf("unexpected decoded zdr: %#v", z)
+	}
+	vz := decoded.GetVerifiedZdr()
+	if vz == nil || !*vz {
+		t.Fatalf("unexpected decoded verified_zdr: %v", vz)
+	}
+
+	var nullPrefs components.ProviderPreferences
+	if err := json.Unmarshal([]byte(`{"zdr":null,"verified_zdr":null}`), &nullPrefs); err != nil {
+		t.Fatalf("unmarshal null prefs: %v", err)
+	}
+	if nullPrefs.Zdr != nil || nullPrefs.VerifiedZdr != nil {
+		t.Fatalf("expected nil pointers for null prefs, got %#v", nullPrefs)
+	}
+	emptyEncoded, err := json.Marshal(nullPrefs)
+	if err != nil || string(emptyEncoded) != `{}` {
+		t.Fatalf("expected empty JSON object omitting nil fields, got %s err=%v", emptyEncoded, err)
+	}
+
+	for _, tc := range []struct {
+		pref components.ZdrPreference
+		want string
+	}{
+		{bTrue, "true"},
+		{bFalse, "false"},
+		{verified, `"verified"`},
+	} {
+		got, err := json.Marshal(tc.pref)
+		if err != nil || string(got) != tc.want {
+			t.Fatalf("marshal %#v = %s, %v (want %s)", tc.pref, got, err, tc.want)
+		}
+		var round components.ZdrPreference
+		if err := json.Unmarshal(got, &round); err != nil {
+			t.Fatalf("unmarshal %s: %v", got, err)
+		}
+	}
+
+	badStr := "other"
+	if _, err := json.Marshal(components.ZdrPreference{String: &badStr}); err == nil {
+		t.Fatal("expected unknown zdr string marshal error")
+	}
+	if _, err := json.Marshal(components.ZdrPreference{}); err == nil {
+		t.Fatal("expected empty ZdrPreference marshal error")
+	}
+	if _, err := json.Marshal(components.ZdrPreference{Bool: Bool(true), String: String("verified")}); err == nil {
+		t.Fatal("expected ambiguous ZdrPreference marshal error")
+	}
+	if _, err := json.Marshal(components.ZdrPreference{Bool: Bool(true), Type: components.ZdrPreferenceTypeVerified}); err == nil {
+		t.Fatal("expected mismatched bool ZdrPreference type marshal error")
+	}
+	if _, err := json.Marshal(components.ZdrPreference{String: String("verified"), Type: components.ZdrPreferenceTypeBool}); err == nil {
+		t.Fatal("expected mismatched string ZdrPreference type marshal error")
+	}
+	for _, bad := range []string{`null`, `"true"`, `"other"`, `1`, `[]`, `{}`} {
+		var target components.ZdrPreference
+		if err := json.Unmarshal([]byte(bad), &target); err == nil {
+			t.Fatalf("expected unmarshal error for %s", bad)
+		}
+	}
+	for _, bad := range []string{`{"verified_zdr":"true"}`, `{"verified_zdr":1}`} {
+		var target components.ProviderPreferences
+		if err := json.Unmarshal([]byte(bad), &target); err == nil {
+			t.Fatalf("expected provider unmarshal error for %s", bad)
+		}
+	}
+
+	var recordedProviders []string
+	recSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Provider json.RawMessage `json:"provider"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		recordedProviders = append(recordedProviders, string(body.Provider))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"ext-1"}`))
+	}))
+	defer recSrv.Close()
+	client := New(WithSecurity("k"), WithServerURL(recSrv.URL+"/v1"))
+	cases := []struct {
+		provider any
+		want     string
+	}{
+		{map[string]any{"zdr": "verified", "verified_zdr": true}, `{"verified_zdr":true,"zdr":"verified"}`},
+		{components.ProviderPreferences{Zdr: &verified, VerifiedZdr: Bool(true)}, `{"verified_zdr":true,"zdr":"verified"}`},
+		{map[string]bool{"zdr": true}, `{"zdr":true}`},
+		{json.RawMessage(`{"zdr":"verified","verified_zdr":false}`), `{"verified_zdr":false,"zdr":"verified"}`},
+		{map[string]any{"verified_zdr": Bool(true), "zdr": components.CreateZdrVerified()}, `{"verified_zdr":true,"zdr":"verified"}`},
+		{map[string]any{"zdr": nil, "verified_zdr": nil, "data_collection": "deny"}, `{"data_collection":"deny"}`},
+		{json.RawMessage(`{"zdr":null,"verified_zdr":true}`), `{"verified_zdr":true}`},
+	}
+	for idx, tc := range cases {
+		if _, err := client.Extractions.Create(context.Background(), ExtractionsRequest{
+			Model:  "ext-m",
+			Fields: map[string]any{"total": map[string]any{"type": "number"}},
+			State:  String("see doc"),
+			Extra:  map[string]any{"provider": tc.provider},
+		}); err != nil {
+			t.Fatalf("case %d extraction failed: %v", idx, err)
+		}
+		if recordedProviders[idx] != tc.want {
+			t.Fatalf("case %d provider wire JSON = %s, want %s", idx, recordedProviders[idx], tc.want)
+		}
+	}
+	if _, err := client.Messages.Create(context.Background(), MessagesRequest{
+		Model:     "m1",
+		Messages:  []any{map[string]any{"role": "user", "content": "hi"}},
+		MaxTokens: 8,
+		Extra:     map[string]any{"provider": map[string]any{"zdr": nil, "verified_zdr": true}},
+	}); err != nil {
+		t.Fatalf("messages.create provider normalization failed: %v", err)
+	}
+	if got := recordedProviders[len(cases)]; got != `{"verified_zdr":true}` {
+		t.Fatalf("messages.create provider wire JSON = %s, want {\"verified_zdr\":true}", got)
 	}
 }
