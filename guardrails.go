@@ -47,6 +47,8 @@ type GuardrailFields struct {
 	AllowedModels            optionalnullable.OptionalNullable[[]string]            `json:"allowed_models,omitzero"`
 	BlockedModels            optionalnullable.OptionalNullable[[]string]            `json:"blocked_models,omitzero"`
 	RequireZDR               *bool                                                  `json:"require_zdr,omitzero"`
+	RequireVerifiedZDR       *bool                                                  `json:"require_verified_zdr,omitzero"`
+	AllowSafetyRetention     *bool                                                  `json:"allow_safety_retention,omitzero"`
 	AllowTraining            *bool                                                  `json:"allow_training,omitzero"`
 	ApplyToAll               *bool                                                  `json:"apply_to_all,omitzero"`
 	ContentFilterBuiltins    optionalnullable.OptionalNullable[[]map[string]string] `json:"content_filter_builtins,omitzero"`

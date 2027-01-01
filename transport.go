@@ -249,7 +249,57 @@ func (s *Melara) retryConfig(method string, o operations.Options) (*retry.Config
 	return retries, codes
 }
 
+func normalizeProviderInBody(body map[string]any) (map[string]any, error) {
+	if body == nil {
+		return nil, nil
+	}
+	rawProvider, hasProvider := body["provider"]
+	if !hasProvider || rawProvider == nil {
+		return body, nil
+	}
+	rawBytes, err := json.Marshal(rawProvider)
+	if err != nil {
+		return nil, err
+	}
+	if bytes.Equal(bytes.TrimSpace(rawBytes), []byte("null")) {
+		return body, nil
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(rawBytes, &obj); err != nil || obj == nil {
+		return nil, fmt.Errorf(locales.InvalidValueFor, "provider", rawProvider)
+	}
+	if rawVerified, exists := obj["verified_zdr"]; exists {
+		if rawVerified == nil {
+			delete(obj, "verified_zdr")
+		} else if _, isBool := rawVerified.(bool); !isBool {
+			return nil, fmt.Errorf(locales.InvalidValueFor, "provider.verified_zdr", rawVerified)
+		}
+	}
+	if rawZdr, exists := obj["zdr"]; exists {
+		if rawZdr == nil {
+			delete(obj, "zdr")
+		} else if _, isBool := rawZdr.(bool); !isBool {
+			if s, isStr := rawZdr.(string); !isStr || s != "verified" {
+				return nil, fmt.Errorf(locales.InvalidValueFor, "provider.zdr", rawZdr)
+			}
+		}
+	}
+	cleaned := make(map[string]any, len(body))
+	for k, v := range body {
+		cleaned[k] = v
+	}
+	cleaned["provider"] = obj
+	return cleaned, nil
+}
+
 func (s *Melara) sendJSON(ctx context.Context, method, path string, query url.Values, opID string, body any, opts []operations.Option) (json.RawMessage, error) {
+	if m, ok := body.(map[string]any); ok {
+		cleaned, err := normalizeProviderInBody(m)
+		if err != nil {
+			return nil, err
+		}
+		body = cleaned
+	}
 	o, base, err := s.callOptions(opts)
 	if err != nil {
 		return nil, err
@@ -349,6 +399,13 @@ func (s *Melara) sendMultipart(ctx context.Context, method, path, opID string, f
 }
 
 func (s *Melara) sendSSE(ctx context.Context, method, path, opID string, body any, opts []operations.Option) (*stream.EventStream[json.RawMessage], error) {
+	if m, ok := body.(map[string]any); ok {
+		cleaned, err := normalizeProviderInBody(m)
+		if err != nil {
+			return nil, err
+		}
+		body = cleaned
+	}
 	var payload []byte
 	if body != nil {
 		var err error

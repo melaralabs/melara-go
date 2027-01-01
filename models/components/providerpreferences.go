@@ -1,9 +1,93 @@
 package components
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+
+	"github.com/melaralabs/melara-go/internal/locales"
 	"github.com/melaralabs/melara-go/internal/utils"
 	"github.com/melaralabs/melara-go/optionalnullable"
 )
+
+type ZdrPreferenceType string
+
+const (
+	ZdrPreferenceTypeBool     ZdrPreferenceType = "bool"
+	ZdrPreferenceTypeVerified ZdrPreferenceType = "verified"
+)
+
+type ZdrPreference struct {
+	Bool   *bool
+	String *string
+
+	Type ZdrPreferenceType
+}
+
+func CreateZdrBool(b bool) ZdrPreference {
+	return ZdrPreference{
+		Bool: &b,
+		Type: ZdrPreferenceTypeBool,
+	}
+}
+
+func CreateZdrVerified() ZdrPreference {
+	v := string(ZdrPreferenceTypeVerified)
+	return ZdrPreference{
+		String: &v,
+		Type:   ZdrPreferenceTypeVerified,
+	}
+}
+
+func (u ZdrPreference) MarshalJSON() ([]byte, error) {
+	if u.Bool != nil && u.String != nil {
+		return nil, fmt.Errorf(locales.InvalidValueFor, "zdr", "both bool and string set")
+	}
+	if u.Bool != nil {
+		if u.Type != "" && u.Type != ZdrPreferenceTypeBool {
+			return nil, fmt.Errorf(locales.InvalidValueFor, "zdr", u.Type)
+		}
+		return json.Marshal(*u.Bool)
+	}
+	if u.String != nil {
+		if u.Type != "" && u.Type != ZdrPreferenceTypeVerified {
+			return nil, fmt.Errorf(locales.InvalidValueFor, "zdr", u.Type)
+		}
+		if *u.String != string(ZdrPreferenceTypeVerified) {
+			return nil, fmt.Errorf(locales.InvalidValueFor, "zdr", *u.String)
+		}
+		return json.Marshal(*u.String)
+	}
+	return nil, fmt.Errorf(locales.CouldNotMarshalUnionTypeAllFieldsAreNull, "ZdrPreference")
+}
+
+func (u *ZdrPreference) UnmarshalJSON(data []byte) (err error) {
+	previous := *u
+	*u = ZdrPreference{}
+	defer func() {
+		if err != nil {
+			*u = previous
+		}
+	}()
+
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ZdrPreference")
+	}
+
+	var b bool
+	if json.Unmarshal(data, &b) == nil {
+		u.Bool = &b
+		u.Type = ZdrPreferenceTypeBool
+		return nil
+	}
+	var s string
+	if json.Unmarshal(data, &s) == nil && s == string(ZdrPreferenceTypeVerified) {
+		u.String = &s
+		u.Type = ZdrPreferenceTypeVerified
+		return nil
+	}
+	return fmt.Errorf(locales.CouldNotUnmarshalIntoAnySupportedUnionTypesFor, string(data), "ZdrPreference")
+}
 
 // DataCollection - "allow" (default) permits endpoints that keep or train on user data;
 // "deny" uses only those that collect none. A request nothing can meet fails.
@@ -97,8 +181,10 @@ type ProviderPreferences struct {
 	Quantizations optionalnullable.OptionalNullable[[]Quantization] `json:"quantizations,omitzero"`
 	// Whether to filter providers to only those that support the parameters you've provided. If this setting is omitted or set to false, then providers will receive only the parameters they support, and ignore the rest.
 	RequireParameters optionalnullable.OptionalNullable[bool] `json:"require_parameters,omitzero"`
-	// Whether to restrict routing to only ZDR (Zero Data Retention) endpoints. When true, only endpoints that do not retain prompts will be used.
-	Zdr optionalnullable.OptionalNullable[bool] `json:"zdr,omitzero"`
+	// Whether to restrict routing to ZDR (Zero Data Retention) endpoints. Use true for ZDR endpoints, or "verified" to require Verified ZDR endpoints.
+	Zdr *ZdrPreference `json:"zdr,omitzero"`
+	// Whether to restrict routing to Verified ZDR endpoints only.
+	VerifiedZdr *bool `json:"verified_zdr,omitzero"`
 }
 
 func (p ProviderPreferences) MarshalJSON() ([]byte, error) {
@@ -168,9 +254,16 @@ func (p *ProviderPreferences) GetRequireParameters() optionalnullable.OptionalNu
 	return p.RequireParameters
 }
 
-func (p *ProviderPreferences) GetZdr() optionalnullable.OptionalNullable[bool] {
+func (p *ProviderPreferences) GetZdr() *ZdrPreference {
 	if p == nil {
 		return nil
 	}
 	return p.Zdr
+}
+
+func (p *ProviderPreferences) GetVerifiedZdr() *bool {
+	if p == nil {
+		return nil
+	}
+	return p.VerifiedZdr
 }

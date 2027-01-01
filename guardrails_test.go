@@ -34,6 +34,13 @@ func TestGuardrailManagementCalls(t *testing.T) {
 		{func(g *melara.Guardrails) (json.RawMessage, error) {
 			return g.Create(ctx, "w1", melara.GuardrailFields{Name: melara.String("strict-pii"), RequireZDR: melara.Bool(true)})
 		}, "POST", base, `{"name":"strict-pii","require_zdr":true}`},
+		{func(g *melara.Guardrails) (json.RawMessage, error) {
+			return g.Create(ctx, "w1", melara.GuardrailFields{
+				Name:                 melara.String("verified-zdr"),
+				RequireVerifiedZDR:   melara.Bool(true),
+				AllowSafetyRetention: melara.Bool(false),
+			})
+		}, "POST", base, `{"name":"verified-zdr","require_verified_zdr":true,"allow_safety_retention":false}`},
 		{func(g *melara.Guardrails) (json.RawMessage, error) { return g.Catalog(ctx, "w1") }, "GET", base + "/catalog", ""},
 		{func(g *melara.Guardrails) (json.RawMessage, error) { return g.Get(ctx, "w1", "g1") }, "GET", base + "/g1", ""},
 		{func(g *melara.Guardrails) (json.RawMessage, error) {
